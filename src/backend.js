@@ -98,6 +98,7 @@ function normalize(db) {
     const s = db.submissions[sid] ??= { answers: {}, formFile: null, submitted: false, submittedAt: null };
     s.answers ??= {};
     if (s.profile) db.schools[sid].profile = s.profile;   // 學校自己填的班型為準
+    db.schools[sid].district ??= '（未填行政區）';
     db.schools[sid].profile ??= { levels: { elementary: true }, disability: {}, gifted: {}, disabled_students: 0, twice_exceptional: 0 };
   }
 }

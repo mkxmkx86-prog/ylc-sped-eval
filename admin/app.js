@@ -50,11 +50,20 @@ function renderEmpty() {
   document.getElementById('seed').onclick = async () => {
     const { generateDB } = await import('../demo/demo-db.js');
     const g = generateDB(rules);
-    for (const k of ['schools', 'submissions', 'reviewers', 'assignments', 'conflicts', 'phases', 'currentPhase', 'year', 'group']) db[k] = g[k];
-    await save(db, ME, '匯入示範學校（假資料）');
+    await seedDemo();
     toast('已匯入'); route();
   };
 }
+async function seedDemo() {
+  const { generateDB } = await import('../demo/demo-db.js');
+  const g = generateDB(rules);
+  for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
+  Object.assign(db.conflicts, g.conflicts);
+  await save(db, ME, '匯入示範學校（假資料）');
+}
+const seedCard = () => DEMO || Object.keys(db.schools).some(s => /^S\d\d$/.test(s)) ? '' : `<div class="card" style="margin-top:24px">
+  <h3>🧪 測試工具</h3><p class="muted">正式名單（附件1）之後會從這裡匯入。測試階段可以先加入 10 所<strong>假的示範學校</strong>與 4 位假委員（不會刪掉現有資料）。</p>
+  <button class="btn" id="seed2">匯入示範學校（假資料，測試用）</button></div>`;
 function renderBoard() {
   const ids = Object.keys(db.schools);
   if (!DEMO && !ids.length) return renderEmpty();
@@ -84,7 +93,8 @@ function renderBoard() {
       ${shown.map(schoolCard).join('') || '<div class="card muted">沒有符合的學校。</div>'}
     </div>
     <h2 style="margin:28px 0 12px">委員審閱進度</h2>
-    <div class="cards">${Object.values(db.reviewers).map(reviewerCard).join('')}</div>`;
+    <div class="cards">${Object.values(db.reviewers).map(reviewerCard).join('')}</div>${seedCard()}`;
+  document.getElementById('seed2')?.addEventListener('click', async () => { await seedDemo(); toast('已匯入'); renderBoard(); });
   $app.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { boardFilter = b.dataset.bf; renderBoard(); });
   $app.querySelectorAll('[data-unlock]').forEach(b => b.onclick = () => {
     const sid = b.dataset.unlock;
@@ -138,8 +148,8 @@ function renderAccounts() {
   $app.innerHTML = `
     <div class="card"><h1>帳號名單</h1>
       <p class="muted">登入方式：<strong>Google 帳號＋白名單</strong>。只有列在這裡的 email 能登入，系統依名單決定身分與學校；本系統不經手任何密碼。
-      個人 Gmail 也可以，<strong>每校最多 ${MAX_SCHOOL_ACCOUNTS} 個帳號</strong>。人員異動時直接把 email 改掉即可，改完自動儲存。（以下都是假 email）</p>
-      <div class="btn-row"><button class="btn" id="imp">⬆ 匯入說明會表單名單（CSV）</button><span class="hint">示範版不會真的匯入；正式版讀 Google 表單回覆。</span></div>
+      個人 Gmail 也可以，<strong>每校最多 ${MAX_SCHOOL_ACCOUNTS} 個帳號</strong>。人員異動時直接把 email 改掉即可，改完自動儲存。${DEMO ? '（以下都是假 email）' : ''}</p>
+      <div class="btn-row"><button class="btn" id="imp">⬆ 匯入說明會表單名單（CSV）</button><span class="hint">${DEMO ? '示範版不會真的匯入；正式版讀 Google 表單回覆。' : '匯入功能下一階段接上，目前請直接在下面填 email。'}</span></div>
     </div>
     <h2>受評學校</h2>
     <div class="cards">${ids.map(sid => `<div class="scard ${nOf(sid) ? 's-pass' : 's-fail'}">
