@@ -7,7 +7,7 @@ if (!DEMO) {
 
 /** 正式版頁面開頭用：確認已登入且身分正確，否則顯示說明並停止。回傳 { B, user, who } */
 export async function requireRole(role, $app) {
-  const B = await import('./backend.js');
+  const B = await import('./backend.js?v=202612020805');
   const user = await B.currentUser();
   const stop = html => { $app.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto">${html}
       <div class="btn-row" style="margin-top:14px"><a class="btn primary" href="../index.html">回首頁登入</a></div></div>`; throw new Error('stop'); };

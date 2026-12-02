@@ -1,11 +1,11 @@
 // 委員端審閱樣板。判定只有「符合／不符合／不適用」，分數由系統依 rules.json 配分自動計算。
 // 多位委員：主審做最後判定；協審可看、可寫意見給主審參考（2026-12-01 承辦決定）。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
-         judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast } from '../demo/demo-db.js';
+         judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast } from '../demo/demo-db.js?v=202612020805';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js';
-import { previewInto } from '../src/file-preview.js';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612020805';
+import { previewInto } from '../src/file-preview.js?v=202612020805';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612020805';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();

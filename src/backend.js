@@ -7,7 +7,7 @@
 //   schools/{sid} 學校名單與班型   submissions/{sid} 學校填報   reviewers/{rid} {id,name,title}
 //   assignments/{sid} {lead, assist[]}   judgments/{sid}   overall/{sid}   notes/{sid}（協審意見）
 //   authority/{sid} 主管機關佐證   logs/{自動} 操作紀錄
-import { firebaseConfig, GAS_URL } from './firebase-config.js';
+import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612020805';
 
 const V = '10.12.2';
 const [{ initializeApp }, A, F] = await Promise.all([
