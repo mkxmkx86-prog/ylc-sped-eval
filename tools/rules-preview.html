@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>評鑑規則預覽（承辦核對用）</title>
+<style>
+  :root { --fg:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#f8fafc; --ok:#166534; --okbg:#dcfce7; --auto:#1e40af; --autobg:#dbeafe; --opt:#92400e; --optbg:#fef3c7; --ex:#6b7280; --exbg:#f3f4f6; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; font-size:18px; line-height:1.6; color:var(--fg); background:var(--bg); }
+  header { background:#0f3d5e; color:#fff; padding:16px 24px; }
+  header h1 { margin:0; font-size:24px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:16px; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card h2 { margin:0 0 10px; font-size:20px; }
+  fieldset { border:none; padding:0; margin:0 0 14px; }
+  legend { font-weight:700; margin-bottom:6px; }
+  label.row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
+  input[type=number] { width:80px; height:44px; font-size:18px; padding:0 8px; border:1px solid #cbd5e1; border-radius:6px; }
+  input[type=checkbox], input[type=radio] { width:24px; height:24px; }
+  label.check { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  button { min-height:44px; padding:0 14px; font-size:16px; border-radius:8px; border:1px solid #0f3d5e; background:#fff; color:#0f3d5e; cursor:pointer; }
+  button:hover { background:#eef4f8; }
+  .summary { display:flex; flex-wrap:wrap; gap:16px; align-items:baseline; }
+  .big { font-size:40px; font-weight:800; }
+  .big.bad { color:var(--bad); }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:15px; white-space:nowrap; }
+  .s-required { background:var(--okbg); color:var(--ok); }
+  .s-auto_exempt { background:var(--autobg); color:var(--auto); }
+  .s-optional { background:var(--optbg); color:var(--opt); }
+  .s-excluded { background:var(--exbg); color:var(--ex); }
+  .warn { background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:10px 14px; margin-top:12px; font-size:16px; }
+  table { width:100%; min-width:860px; border-collapse:collapse; font-size:16px; }
+  td:nth-child(2) { min-width:300px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; position:sticky; top:0; }
+  tr.area td { background:#0f3d5e; color:#fff; font-weight:700; }
+  tr.ind td { background:#f1f5f9; font-weight:700; font-size:15px; }
+  tr.dim td { color:var(--ex); }
+  .code { font-weight:700; white-space:nowrap; }
+  .sub { color:var(--muted); font-size:14px; }
+  .pts { text-align:right; white-space:nowrap; font-weight:700; }
+  .tracks div { white-space:nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>評鑑規則預覽（承辦核對用）</h1>
+  <p>勾選學校的學制與班型，下方會列出這所學校「要填哪些效標、各幾分、滿分多少」。資料來自 data/rules.json（附件2 1019 版）。</p>
+</header>
+<main>
+  <section class="card" id="form">
+    <h2>學校基本資料</h2>
+    <div class="presets" id="presets"></div>
+    <fieldset>
+      <legend>學制（可複選）</legend>
+      <label class="check"><input type="checkbox" name="lv" value="elementary" checked> 國小</label>
+      <label class="check"><input type="checkbox" name="lv" value="junior"> 國中</label>
+      <label class="check"><input type="checkbox" name="lv" value="senior"> 高中</label>
+    </fieldset>
+    <fieldset>
+      <legend>身心障礙類（班數）</legend>
+      <label class="row">集中式特教班 <input type="number" min="0" id="d_sc" value="0"></label>
+      <label class="row">分散式資源班 <input type="number" min="0" id="d_rs" value="1"></label>
+      <label class="row">巡迴輔導班 <input type="number" min="0" id="d_it" value="0"></label>
+    </fieldset>
+    <fieldset>
+      <legend>資賦優異類（班數）</legend>
+      <label class="row">分散式資源班 <input type="number" min="0" id="g_rs" value="0"></label>
+      <label class="row">巡迴輔導班 <input type="number" min="0" id="g_it" value="0"></label>
+    </fieldset>
+    <fieldset>
+      <legend>學生人數</legend>
+      <label class="row">身心障礙學生 <input type="number" min="0" id="n_dis" value="5"></label>
+      <label class="row">雙重特殊需求學生 <input type="number" min="0" id="n_twice" value="0"></label>
+    </fieldset>
+    <fieldset>
+      <legend>3-5 高中題（待承辦決定）</legend>
+      <label class="check"><input type="radio" name="sm" value="A" checked> 方案 A：不計入</label>
+      <label class="check"><input type="radio" name="sm" value="B"> 方案 B：計入</label>
+    </fieldset>
+  </section>
+
+  <section>
+    <div class="card" id="summary"></div>
+    <div class="card" style="margin-top:16px; padding:0; overflow:auto; max-height:75vh;">
+      <table>
+        <thead><tr><th style="width:90px">效標</th><th>內容</th><th style="width:150px">狀態</th><th style="width:200px">身障／資優</th><th style="width:70px" class="pts">配分</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { buildChecklist } from '../src/rules-engine.js';
+
+const [rules, ind] = await Promise.all([
+  fetch('../data/rules.json').then(r => r.json()),
+  fetch('../data/indicators.json').then(r => r.json()),
+]);
+const text = {};
+ind.areas.forEach(a => a.indicators.forEach(i => i.criteria.forEach(c => text[c.code] = c.text)));
+const STATUS = { required:'應填', auto_exempt:'自動免檢附', optional:'可自主上傳（不計分）', excluded:'不列入' };
+const TRACK = rules.track_labels;
+const $ = id => document.getElementById(id);
+
+const PRESETS = {
+  '國小資源班': { lv:['elementary'], d_sc:0,d_rs:1,d_it:0,g_rs:0,g_it:0,n_dis:8,n_twice:0 },
+  '國中集中式＋資源班': { lv:['junior'], d_sc:1,d_rs:1,d_it:0,g_rs:0,g_it:0,n_dis:20,n_twice:0 },
+  '身障＋資優': { lv:['elementary'], d_sc:0,d_rs:1,d_it:0,g_rs:1,g_it:0,n_dis:8,n_twice:1 },
+  '單設資優班': { lv:['elementary'], d_sc:0,d_rs:0,d_it:0,g_rs:1,g_it:0,n_dis:0,n_twice:0 },
+  '未設特教班': { lv:['elementary'], d_sc:0,d_rs:0,d_it:0,g_rs:0,g_it:0,n_dis:2,n_twice:0 },
+};
+for (const [name, v] of Object.entries(PRESETS)) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+  b.onclick = () => {
+    document.querySelectorAll('input[name=lv]').forEach(x => x.checked = v.lv.includes(x.value));
+    for (const k of ['d_sc','d_rs','d_it','g_rs','g_it','n_dis','n_twice']) $(k).value = v[k];
+    render();
+  };
+  $('presets').append(b);
+}
+
+function readProfile() {
+  const lv = {}; document.querySelectorAll('input[name=lv]').forEach(x => lv[x.value] = x.checked);
+  const n = id => Math.max(0, parseInt($(id).value, 10) || 0);
+  return {
+    levels: lv,
+    disability: { self_contained:n('d_sc'), resource:n('d_rs'), itinerant:n('d_it') },
+    gifted: { resource:n('g_rs'), itinerant:n('g_it') },
+    disabled_students: n('n_dis'), twice_exceptional: n('n_twice'),
+  };
+}
+
+const fmt = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function render() {
+  const seniorMode = document.querySelector('input[name=sm]:checked').value;
+  const r = buildChecklist(rules, readProfile(), { seniorMode });
+  const bad = r.maxScore !== r.fullScore;
+  $('summary').innerHTML = `
+    <div class="summary">
+      <div><div class="sub">配分組</div><strong style="font-size:22px">${esc(r.profileLabel)}</strong></div>
+      <div><div class="sub">滿分試算</div><span class="big ${bad?'bad':''}">${fmt(r.maxScore)}</span> 分</div>
+      <div class="sub">效標 ${fmt(r.criteriaPoints)} 分＋自評表上傳 ${r.formPoints} 分｜通過門檻 ${rules.pass_score} 分</div>
+    </div>
+    <div style="margin-top:8px">
+      <span class="pill s-required">應填 ${r.counts.required} 項</span>
+      <span class="pill s-auto_exempt">自動免檢附 ${r.counts.auto_exempt} 項</span>
+      <span class="pill s-optional">可自主上傳 ${r.counts.optional} 項</span>
+      <span class="pill s-excluded">不列入 ${r.counts.excluded} 項</span>
+    </div>
+    ${bad ? `<div class="warn">⚠ 滿分不是 ${r.fullScore} 分。這就是說明書第 5 節的計分矛盾，需要承辦決定 3-5 題怎麼算。</div>` : ''}`;
+
+  const byCode = Object.fromEntries(r.items.map(i => [i.code, i]));
+  const ruleByCode = Object.fromEntries(rules.criteria.map(c => [c.code, c]));
+  let html = '';
+  for (const a of ind.areas) {
+    html += `<tr class="area"><td colspan="5">${a.code}、${esc(a.name)}</td></tr>`;
+    for (const i of a.indicators) {
+      html += `<tr class="ind"><td>${i.code}</td><td colspan="4">${esc(i.text)}</td></tr>`;
+      for (const c of i.criteria) {
+        const it = byCode[c.code], rc = ruleByCode[c.code];
+        const dim = it.status === 'excluded' || it.status === 'optional';
+        const tracks = it.tracks.filter(t => t.track !== 'shared')
+          .map(t => `<div>${TRACK[t.track]}：${fmt(t.points)} 分${t.status==='auto_exempt'?'（免附）':''}</div>`).join('');
+        const extra = [
+          rc.evidence_source === 'authority' ? '★主管機關提供' : '',
+          rc.pending ? `⚠ 待確認：${esc(rc.pending)}` : '',
+        ].filter(Boolean).join('　');
+        html += `<tr class="${dim?'dim':''}">
+          <td class="code">${c.code}</td>
+          <td>${esc(c.text)}<div class="sub">${esc(rc.type_label)}${extra ? '　' + extra : ''}</div></td>
+          <td><span class="pill s-${it.status}">${STATUS[it.status]}</span>${it.reason ? `<div class="sub">${esc(it.reason)}</div>` : ''}</td>
+          <td class="tracks sub">${tracks}</td>
+          <td class="pts">${dim ? '—' : fmt(it.points)}</td></tr>`;
+      }
+    }
+  }
+  $('rows').innerHTML = html;
+}
+
+document.getElementById('form').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

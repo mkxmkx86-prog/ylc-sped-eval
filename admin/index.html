@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>承辦管理｜雲林縣特殊教育評鑑</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  table.sum td, table.sum th { font-size:.95rem; }
+  table.sum select { height:44px; font-size:1rem; border:2px solid #c3ccd6; border-radius:8px; padding:0 6px; }
+  .chk { display:inline-flex; align-items:center; gap:6px; min-height:40px; margin-right:12px; cursor:pointer; white-space:nowrap; }
+  .chk input { width:22px; height:22px; }
+  .chk.blocked { color:var(--muted); text-decoration:line-through; cursor:not-allowed; }
+  input[type=date] { height:48px; font-size:1rem; border:2px solid #c3ccd6; border-radius:8px; padding:0 8px; }
+  .phase-row { display:grid; grid-template-columns: 50px 1fr 190px 30px 190px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .phase-row.now { background:#eef6ee; border-radius:10px; padding:10px; }
+  .report { max-width:820px; margin:0 auto; background:#fff; padding:40px 50px; border:1px solid var(--line); }
+  .report h1 { text-align:center; font-size:1.5rem; }
+  .report table { width:100%; border-collapse:collapse; margin:10px 0; }
+  .report th, .report td { border:1px solid #333; padding:6px 8px; text-align:left; vertical-align:top; font-size:.95rem; }
+  @media print { body * { visibility:hidden; } #report, #report * { visibility:visible; } #report { position:absolute; left:0; top:0; border:none; } }
+</style>
+</head>
+<body>
+<div class="demo-banner">這是<strong>示範樣板</strong>：學校、委員、檔案都是假資料，資料只存在這台電腦的瀏覽器裡。<a href="../">回身分選擇</a></div>
+<header class="topbar">
+  <div class="title">雲林縣特殊教育評鑑｜承辦管理</div>
+  <div class="school" id="yearInfo"></div>
+  <div class="spacer"></div>
+  <div class="countdown" id="phaseNow"></div>
+</header>
+<nav class="steps" id="tabs"></nav>
+<main id="app"></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

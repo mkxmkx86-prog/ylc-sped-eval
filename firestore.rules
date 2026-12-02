@@ -1,0 +1,56 @@
+rules_version = '2';
+// 正式版 Firestore 安全規則（資料結構見 src/backend.js 開頭）。
+// 原則：學校只能看寫自己學校、送出後就不能再改（承辦解鎖才行）；
+//       委員只能看分派給自己的學校，只有主審能寫判定；承辦全部可看可改。
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.token.email.lower(); }
+    function adminDoc() { return /databases/$(db)/documents/config/admins; }
+    function isAdmin() { return signedIn() && exists(adminDoc()) && me() in get(adminDoc()).data.emails; }
+    function acctPath() { return /databases/$(db)/documents/accounts/$(me()); }
+    function hasAcct() { return signedIn() && exists(acctPath()); }
+    function acct() { return get(acctPath()).data; }
+    function isSchool(sid) { return hasAcct() && acct().role == 'school' && acct().school == sid; }
+    function isReviewer() { return hasAcct() && acct().role == 'reviewer'; }
+    function asgPath(sid) { return /databases/$(db)/documents/assignments/$(sid); }
+    function isLeadOf(sid) { return isReviewer() && exists(asgPath(sid)) && get(asgPath(sid)).data.lead == acct().rid; }
+    function isReviewerOf(sid) { return isReviewer() && exists(asgPath(sid))
+      && (get(asgPath(sid)).data.lead == acct().rid || acct().rid in get(asgPath(sid)).data.assist); }
+
+    match /config/admins {
+      allow create: if signedIn() && request.resource.data.emails == [me()];   // 第一位承辦
+      allow read, update: if isAdmin();
+    }
+    match /config/settings { allow read: if isAdmin() || hasAcct(); allow write: if isAdmin(); }
+    match /config/conflicts { allow read, write: if isAdmin(); }
+
+    match /accounts/{email} {
+      allow read: if isAdmin() || (signedIn() && email == me());
+      allow write: if isAdmin();
+    }
+    match /schools/{sid} {
+      allow read: if isAdmin() || isSchool(sid) || isReviewerOf(sid);
+      allow write: if isAdmin();
+    }
+    match /submissions/{sid} {
+      allow read: if isAdmin() || isSchool(sid) || isReviewerOf(sid);
+      // 學校：尚未送出前可以改；送出後鎖定，要承辦解鎖
+      allow write: if isAdmin() || (isSchool(sid) && (resource == null || resource.data.submitted != true));
+    }
+    match /reviewers/{rid} { allow read: if isAdmin() || isReviewer(); allow write: if isAdmin(); }
+    match /assignments/{sid} {
+      allow read: if isAdmin() || (isReviewer() && (resource.data.lead == acct().rid || acct().rid in resource.data.assist));
+      allow write: if isAdmin();
+    }
+    match /judgments/{sid} { allow read: if isAdmin() || isReviewerOf(sid); allow write: if isAdmin() || isLeadOf(sid); }
+    match /overall/{sid}   { allow read: if isAdmin() || isReviewerOf(sid); allow write: if isAdmin() || isLeadOf(sid); }
+    match /notes/{sid}     { allow read, write: if isAdmin() || isReviewerOf(sid); }
+    match /authority/{sid} { allow read: if isAdmin() || isSchool(sid) || isReviewerOf(sid); allow write: if isAdmin(); }
+    match /logs/{id} {
+      allow create: if (isAdmin() || hasAcct()) && request.resource.data.by == me();
+      allow read: if isAdmin();
+    }
+    match /{other=**} { allow read, write: if false; }
+  }
+}

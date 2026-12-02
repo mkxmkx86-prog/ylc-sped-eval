@@ -1,0 +1,188 @@
+// 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
+// 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
+import { buildChecklist } from '../src/rules-engine.js';
+
+export const DB_KEY = 'ylc-sped-eval-demo-db-v1';
+
+export async function loadData() {
+  const [rules, ind] = await Promise.all([
+    fetch('../data/rules.json').then(r => r.json()),
+    fetch('../data/indicators.json').then(r => r.json()),
+  ]);
+  const CRIT = {}, IND_OF = {}, AREA_OF = {};
+  for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
+    CRIT[c.code] = c; IND_OF[c.code] = i; AREA_OF[c.code] = a;
+  }
+  const RULE = Object.fromEntries(rules.criteria.map(c => [c.code, c]));
+  return { rules, ind, CRIT, IND_OF, AREA_OF, RULE };
+}
+
+// ---------- 產生假資料 ----------
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+const SCHOOLS = [
+  ['S01', '示範甲國小', '斗六市', { elementary: true }, { resource: 2 }, {}, 14, 0, 1.0, true],
+  ['S02', '示範乙國小', '斗六市', { elementary: true }, { resource: 1 }, { resource: 1 }, 9, 1, 1.0, true],
+  ['S03', '示範丙國中', '斗六市', { junior: true }, { self_contained: 1, resource: 2 }, {}, 31, 0, 1.0, true],
+  ['S04', '示範丁國小', '林內鄉', { elementary: true }, { itinerant: 1 }, {}, 4, 0, 0.7, false],
+  ['S05', '示範戊國小', '林內鄉', { elementary: true }, {}, {}, 2, 0, 1.0, true],
+  ['S06', '示範己國中', '林內鄉', { junior: true }, { resource: 1 }, {}, 12, 0, 0.4, false],
+  ['S07', '示範庚國小', '古坑鄉', { elementary: true }, { resource: 1 }, {}, 7, 0, 1.0, true],
+  ['S08', '示範辛國中小', '古坑鄉', { elementary: true, junior: true }, { resource: 1 }, {}, 10, 0, 0.9, false],
+  ['S09', '示範壬國小', '古坑鄉', { elementary: true }, {}, { resource: 1 }, 0, 0, 1.0, true],
+  ['S10', '示範癸國小', '斗六市', { elementary: true }, { self_contained: 1, resource: 1 }, { resource: 1 }, 18, 2, 0.2, false],
+];
+const REVIEWERS = [
+  ['R1', '王委員', '特教學者'], ['R2', '林委員', '特教行政'], ['R3', '陳委員', '特教教師'], ['R4', '張委員', '家長代表'],
+];
+const FILE_WORDS = ['會議紀錄', '簽到表', '實施計畫', '成果紀錄', '名冊', '檢核表', '輔導紀錄'];
+
+export function generateDB(rules) {
+  const rand = rng(20261201);
+  const pick = arr => arr[Math.floor(rand() * arr.length)];
+  const schools = {}, submissions = {};
+  for (const [id, name, district, levels, disability, gifted, dis, twice, progress, submitted] of SCHOOLS) {
+    const profile = { levels, disability, gifted, disabled_students: dis, twice_exceptional: twice };
+    schools[id] = { id, name, district, profile, account: `${id.toLowerCase()}@example.edu.tw（假）` };
+    const cl = buildChecklist(rules, profile, { seniorMode: 'A' });
+    const answers = {};
+    for (const it of cl.items) {
+      if (it.status !== 'required') continue;
+      if (rand() > progress) continue;
+      answers[it.code] = {};
+      for (const t of it.tracks) {
+        if (t.status === 'auto_exempt') continue;
+        const auth = rules.criteria.find(c => c.code === it.code).evidence_source === 'authority';
+        const exempt = !auth && rand() < 0.08;
+        const n = 1 + Math.floor(rand() * 3);
+        answers[it.code][t.track] = {
+          mode: auth ? 'authority' : exempt ? 'exempt' : 'upload',
+          reason: exempt ? '本學年度無此類個案' : '',
+          self: rand() < 0.93 ? 'pass' : 'fail',
+          note: rand() < 0.3 ? '本校依規定辦理，詳見佐證檔案。' : '',
+          files: auth || exempt ? [] : Array.from({ length: n }, (_, k) => ({
+            name: `${it.code}${t.track === 'gifted' ? '_資優' : t.track === 'disability' && it.tracks.length > 1 ? '_身障' : ''}_${pick(FILE_WORDS)}${k + 1}.pdf`,
+            size: Math.round((0.3 + rand() * 6) * 1048576), desc: k === 0 ? '114 學年度資料（假）' : '',
+          })),
+        };
+      }
+    }
+    submissions[id] = { answers, formFile: submitted ? { name: '自評表_簽核.pdf', size: 1800000 } : null,
+                        submitted, submittedAt: submitted ? '2028-03-2' + Math.floor(rand() * 9) + 'T10:00:00' : null };
+  }
+  const reviewers = Object.fromEntries(REVIEWERS.map(([id, name, title]) => [id, { id, name, title }]));
+  return {
+    year: 116, group: '第一組（斗六市、林內鄉、古坑鄉）',
+    phases: [
+      { key: 'prepare', name: '準備（建名單、開帳號）', start: '2027-08-01', end: '2027-10-31' },
+      { key: 'upload', name: '學校填報與上傳', start: '2028-02-01', end: '2028-03-31' },
+      { key: 'review', name: '委員線上審閱', start: '2028-04-01', end: '2028-05-31' },
+      { key: 'result', name: '結果（初稿、申復、公布）', start: '2028-06-01', end: '2028-07-31' },
+    ],
+    currentPhase: 'review',
+    schools, submissions, reviewers,
+    conflicts: { R2: ['S03'] },                     // 林委員需迴避丙國中
+    assignments: {
+      S01: { lead: 'R1', assist: ['R3'] }, S02: { lead: 'R1', assist: [] }, S03: { lead: 'R3', assist: ['R1'] },
+      S05: { lead: 'R2', assist: [] }, S07: { lead: 'R1', assist: ['R4'] }, S09: { lead: 'R2', assist: ['R1'] },
+    },
+    judgments: {}, assistNotes: {}, overall: {},
+    authorityEvidence: {
+      S01: { '1-2-1': [{ name: '1-2-1_主管機關查核結果.pdf', size: 420000 }], '3-2-1': [{ name: '3-2-1_課程計畫檢核結果.pdf', size: 650000 }] },
+    },
+    log: [],
+  };
+}
+
+export function loadDB(rules) {
+  if (location.search.includes('reset')) localStorage.removeItem(DB_KEY);
+  let db = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
+  if (!db) { db = generateDB(rules); localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  if (!db.accounts) { db.accounts = generateAccounts(db); localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  return db;
+}
+// 帳號白名單（2026-12-02 承辦決定：Google 帳號登入＋白名單，接受個人 Gmail，每校最多 2 個）。全部是假 email。
+export const MAX_SCHOOL_ACCOUNTS = 2;
+function generateAccounts(db) {
+  const schools = Object.fromEntries(Object.keys(db.schools).map((sid, k) =>
+    [sid, k % 3 === 2 ? [`${sid.toLowerCase()}.sped@example.com`] : [`${sid.toLowerCase()}.sped@example.com`, `${sid.toLowerCase()}.teacher@example.com`]]));
+  const reviewers = Object.fromEntries(Object.keys(db.reviewers).map(rid => [rid, `${rid.toLowerCase()}.reviewer@example.com`]));
+  return { schools, reviewers, admins: ['admin.demo@example.com'] };
+}
+export const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+export function saveDB(db, who, what) {
+  if (what) db.log.unshift({ who, what, at: new Date().toISOString() });
+  db.log = db.log.slice(0, 200);
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+// ---------- 計算 ----------
+export function checklistOf(rules, db, sid) { return buildChecklist(rules, db.schools[sid].profile, { seniorMode: 'A' }); }
+export const scoredItems = cl => cl.items.filter(i => i.status === 'required' || i.status === 'auto_exempt');
+
+// 學校端填寫完成度
+export function schoolTrackDone(a, t) {
+  if (t.status === 'auto_exempt') return true;
+  if (!a || !a.self || !a.mode) return false;
+  if (a.mode === 'upload') return a.files.length > 0;
+  if (a.mode === 'exempt') return !!a.reason.trim();
+  return true;
+}
+export function schoolProgress(rules, db, sid) {
+  const cl = checklistOf(rules, db, sid), ans = db.submissions[sid].answers;
+  const req = cl.items.filter(i => i.status === 'required');
+  const done = req.filter(i => i.tracks.every(t => schoolTrackDone(ans[i.code]?.[t.track], t))).length;
+  return { done, total: req.length, cl };
+}
+export function selfScore(rules, db, sid) {
+  const cl = checklistOf(rules, db, sid), sub = db.submissions[sid];
+  let s = sub.formFile ? cl.formPoints : 0;
+  for (const i of scoredItems(cl)) for (const t of i.tracks.length ? i.tracks : [{ track: 'shared', points: i.points, status: 'auto_exempt' }]) {
+    const a = sub.answers[i.code]?.[t.track];
+    if (t.status === 'auto_exempt' || i.status === 'auto_exempt') s += t.points;
+    else if (schoolTrackDone(a, t) && a.self !== 'fail') s += t.points;
+  }
+  return s;
+}
+
+// 委員判定：result = pass 符合 / fail 不符合 / na 不適用；符合與不適用都給分
+export function judgment(db, sid, code, track) { return db.judgments[sid]?.[code]?.[track]; }
+export function reviewProgress(rules, db, sid) {
+  const cl = checklistOf(rules, db, sid);
+  let judged = 0, total = 0, score = cl.formPoints * (db.submissions[sid].formFile ? 1 : 0), fails = 0;
+  // 進度以「效標」計（雙軌題兩欄都判定才算完成），分數以各欄計
+  for (const i of scoredItems(cl)) {
+    const tracks = i.tracks.length ? i.tracks : [{ track: 'shared', points: i.points, status: 'auto_exempt' }];
+    let need = 0, got = 0;
+    for (const t of tracks) {
+      if (t.status === 'auto_exempt' || i.status === 'auto_exempt') { score += t.points; continue; }
+      need++;
+      const j = judgment(db, sid, i.code, t.track);
+      if (j?.result) { got++; if (j.result === 'fail') fails++; else score += t.points; }
+    }
+    if (need) { total++; if (got === need) judged++; }
+  }
+  return { judged, total, score, fails, max: cl.maxScore, pass: score >= rules.pass_score, complete: judged === total };
+}
+
+// ---------- 顯示小工具 ----------
+export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const fmt = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+export const fsize = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+export const rocDate = iso => { const d = new Date(iso); return `${d.getFullYear() - 1911}/${d.getMonth() + 1}/${d.getDate()}`; };
+export const RESULT = { pass: '符合', fail: '不符合', na: '不適用' };
+export const TRACK_LABEL = { shared: '全校', disability: '身心障礙類（IEP）', gifted: '資賦優異類（IGP）' };
+export function classSummary(p) {
+  const d = p.disability || {}, g = p.gifted || {}, out = [];
+  if (d.self_contained) out.push(`集中式 ${d.self_contained}`);
+  if (d.resource) out.push(`身障資源 ${d.resource}`);
+  if (d.itinerant) out.push(`身障巡迴 ${d.itinerant}`);
+  if (g.resource) out.push(`資優資源 ${g.resource}`);
+  if (g.itinerant) out.push(`資優巡迴 ${g.itinerant}`);
+  return out.join('、') || '未設特教班';
+}
+export function toast(msg) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  document.body.append(d); setTimeout(() => d.remove(), 2200);
+}

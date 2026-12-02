@@ -1,0 +1,10 @@
+# 不公開：官方草案、內部說明、聯絡信、技術驗證資料、本機設定
+*.docx
+說明書.md
+CLAUDE.md
+聯絡信*.md
+verify/
+.firebaserc
+firebase-debug.log
+*.bat
+.claude/

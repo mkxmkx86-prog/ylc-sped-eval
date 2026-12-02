@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雲林縣特殊教育評鑑網頁專區</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .login { max-width:600px; margin:10px auto 24px; text-align:center; }
+  .gbtn { display:inline-flex; align-items:center; gap:14px; min-height:60px; padding:0 30px; font-size:1.2rem; font-weight:700; border:2px solid #c3ccd6; border-radius:30px; background:#fff; cursor:pointer; }
+  .gbtn:hover { background:#f3f7fb; border-color:var(--brand2); }
+  .gbtn .g { font-size:1.5rem; font-weight:900; color:#4285f4; }
+  .steps3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; text-align:left; margin-top:18px; }
+  .steps3 div { background:#f6f9fc; border:1px solid #dbe6f0; border-radius:10px; padding:10px 14px; }
+  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+  .role { display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit; background:#fff; border:2px solid var(--line); border-radius:14px; padding:24px; }
+  .role:hover { border-color:var(--brand2); box-shadow:0 4px 14px rgba(15,61,94,.12); }
+  .role .icon { font-size:2.4rem; }
+  .role h2 { margin:0; color:var(--brand); }
+  .msg { border-radius:12px; padding:14px 18px; margin-top:14px; text-align:left; display:none; }
+  .msg.bad { background:var(--badbg); border:2px solid #f3b4b4; }
+  .msg.ok { background:#eaf7ef; border:2px solid #a9dcb9; }
+  details.demo > summary { cursor:pointer; min-height:48px; display:flex; align-items:center; font-weight:700; font-size:1.1rem; }
+</style>
+</head>
+<body>
+<div class="demo-banner" id="banner">正式版<strong>測試中</strong>：目前連到測試資料庫，請只用假資料或不含個資的檔案。</div>
+<header class="topbar"><div class="title">雲林縣特殊教育評鑑網頁專區</div><div class="spacer"></div><div class="countdown">116 學年度・第一組</div></header>
+<main>
+  <div class="card login">
+    <h1>登入</h1>
+    <p class="muted">請用承辦學校登記過的 Google 帳號登入。<br>系統會依您的 email 自動帶您到學校、委員或承辦的畫面。</p>
+    <button class="gbtn" id="gbtn"><span class="g">G</span>用 Google 帳號登入</button>
+    <div class="msg ok" id="signed"></div>
+    <div class="msg bad" id="denied"></div>
+    <div class="steps3 small">
+      <div><strong>不用另外記密碼</strong><br>密碼由 Google 保管，本系統不經手。</div>
+      <div><strong>每校最多 2 個帳號</strong><br>10 月說明會時用線上表單登記。</div>
+      <div><strong>人員異動</strong><br>請來信承辦學校，後台更換 email 即可。</div>
+    </div>
+  </div>
+
+  <details class="card demo" id="demo">
+    <summary>🧪 示範版（假資料，練習用）</summary>
+    <p class="muted">不用登入，直接點身分進入。所有學校、委員、檔案都是假的，資料只存在這台電腦的瀏覽器裡，不會影響正式資料。</p>
+    <div class="roles">
+      <a class="role" href="school/?demo"><span class="icon">🏫</span><h2>受評學校</h2><span class="muted">填基本資料與班型、逐項自評、上傳 PDF 佐證、一鍵列印自評表、送出。</span><span class="btn primary">進入學校填報（示範）</span></a>
+      <a class="role" href="reviewer/?demo"><span class="icon">🧑‍⚖️</span><h2>評鑑委員</h2><span class="muted">查看分派的學校、逐項審閱佐證、判定符合／不符合、寫意見。</span><span class="btn primary">進入委員審閱（示範）</span></a>
+      <a class="role" href="admin/?demo"><span class="icon">🗂️</span><h2>承辦管理</h2><span class="muted">進度看板、帳號名單、分派委員與迴避、期限、主管機關佐證、匯出結果。</span><span class="btn primary">進入承辦管理（示範）</span></a>
+    </div>
+    <p class="small muted" style="margin-top:14px">示範資料重來：點 <a href="?reset">這裡</a>。</p>
+  </details>
+</main>
+
+<script type="module">
+  if (location.search.includes('reset')) {
+    ['ylc-sped-eval-demo-school-v1', 'ylc-sped-eval-demo-db-v1', 'ylc-sped-eval-demo-reviewer'].forEach(k => localStorage.removeItem(k));
+    indexedDB.deleteDatabase('ylc-sped-eval-demo-files');
+    location.replace(location.pathname);
+  }
+  const GO = { admin: 'admin/', school: 'school/', reviewer: 'reviewer/' };
+  const ROLE = { admin: '承辦', school: '學校', reviewer: '評鑑委員' };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let B;
+  try { B = await import('./src/backend.js'); }
+  catch (e) { $('gbtn').disabled = true; $('denied').style.display = 'block'; $('denied').innerHTML = '⚠ 連不上登入服務，請檢查網路後重新整理。'; throw e; }
+
+  async function show(u) {
+    $('signed').style.display = $('denied').style.display = 'none';
+    if (!u) return;
+    const who = await B.whoAmI(u);
+    if (who.role) {
+      $('signed').style.display = 'block';
+      $('signed').innerHTML = `✅ 您已登入 <strong>${esc(who.email)}</strong>（${ROLE[who.role]}）
+        <div class="btn-row" style="margin-top:10px"><a class="btn primary" href="${GO[who.role]}">進入${ROLE[who.role]}畫面 →</a>
+        <button class="btn" id="out">登出</button></div>`;
+    } else {
+      $('denied').style.display = 'block';
+      $('denied').innerHTML = `<strong>⚠ 您的帳號尚未被授權</strong><br>${esc(who.email)} 不在本年度評鑑名單中。<br>請聯絡承辦學校，確認登記的 email 是否正確。
+        <div class="btn-row" style="margin-top:10px"><button class="btn" id="out">換另一個帳號</button></div>`;
+    }
+    $('out').onclick = async () => { await B.signOut(); show(null); };
+    return who;
+  }
+  $('gbtn').onclick = async () => {
+    try { const r = await B.signIn(); const who = await show(r.user); if (who?.role) location.href = GO[who.role]; }
+    catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('登入失敗：' + (e.code || e.message)); }
+  };
+  show(await B.currentUser());
+</script>
+</body>
+</html>
