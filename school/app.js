@@ -1,8 +1,8 @@
 // 學校端填報樣板（假資料、無後端）。評鑑內容與配分全部讀自 data/*.json。
-import { buildChecklist } from '../src/rules-engine.js?v=202612020805';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612020805';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612020805';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612020805';
+import { buildChecklist } from '../src/rules-engine.js?v=202612030042';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612030042';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612030042';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612030042';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 const DEMO = {
@@ -14,8 +14,8 @@ const DEMO = {
 const STORE_KEY = 'ylc-sped-eval-demo-school-v1';
 
 const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612020805').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612020805').then(r => r.json()),
+  fetch('../data/rules.json?v=202612030042').then(r => r.json()),
+  fetch('../data/indicators.json?v=202612030042').then(r => r.json()),
 ]);
 const CRIT = {}, IND_OF = {}, AREA_OF = {};
 for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {

@@ -1,13 +1,13 @@
 // 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
 // 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
-import { buildChecklist } from '../src/rules-engine.js?v=202612020805';
+import { buildChecklist } from '../src/rules-engine.js?v=202612030042';
 
-export const DB_KEY = 'ylc-sped-eval-demo-db-v1';
+export const DB_KEY = 'ylc-sped-eval-demo-db-v2';   // v2：改成「每位委員負責一大項」（2026-12-03）
 
 export async function loadData() {
   const [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612020805').then(r => r.json()),
-    fetch('../data/indicators.json?v=202612020805').then(r => r.json()),
+    fetch('../data/rules.json?v=202612030042').then(r => r.json()),
+    fetch('../data/indicators.json?v=202612030042').then(r => r.json()),
   ]);
   const CRIT = {}, IND_OF = {}, AREA_OF = {};
   for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
@@ -34,9 +34,11 @@ const SCHOOLS = [
 ];
 const REVIEWERS = [
   ['R1', '王委員', '特教學者'], ['R2', '林委員', '特教行政'], ['R3', '陳委員', '特教教師'], ['R4', '張委員', '家長代表'],
+  ['R5', '黃委員', '特教學者（備援，迴避時代理）'],
 ];
 const FILE_WORDS = ['會議紀錄', '簽到表', '實施計畫', '成果紀錄', '名冊', '檢核表', '輔導紀錄'];
 
+const PANEL = { 1: 'R1', 2: 'R2', 3: 'R3', 4: 'R4' };
 export function generateDB(rules) {
   const rand = rng(20261201);
   const pick = arr => arr[Math.floor(rand() * arr.length)];
@@ -81,12 +83,12 @@ export function generateDB(rules) {
     ],
     currentPhase: 'review',
     schools, submissions, reviewers,
-    conflicts: { R2: ['S03'] },                     // 林委員需迴避丙國中
-    assignments: {
-      S01: { lead: 'R1', assist: ['R3'] }, S02: { lead: 'R1', assist: [] }, S03: { lead: 'R3', assist: ['R1'] },
-      S05: { lead: 'R2', assist: [] }, S07: { lead: 'R1', assist: ['R4'] }, S09: { lead: 'R2', assist: ['R1'] },
-    },
-    judgments: {}, assistNotes: {}, overall: {},
+    // 同組固定 4 位委員，每人負責一個評鑑大項（2026-12-03 縣府承辦說明）
+    panel: { ...PANEL },
+    conflicts: { R2: ['S03'] },                     // 林委員需迴避丙國中 → 丙國中第 2 大項改由黃委員代理
+    assignments: Object.fromEntries(['S01', 'S02', 'S03', 'S05', 'S07', 'S09'].map(sid =>
+      [sid, { areas: sid === 'S03' ? { ...PANEL, 2: 'R5' } : { ...PANEL } }])),
+    judgments: {}, areaReview: {}, final: {},
     authorityEvidence: {
       S01: { '1-2-1': [{ name: '1-2-1_主管機關查核結果.pdf', size: 420000 }], '3-2-1': [{ name: '3-2-1_課程計畫檢核結果.pdf', size: 650000 }] },
     },
@@ -146,9 +148,20 @@ export function selfScore(rules, db, sid) {
   return s;
 }
 
+// ---------- 委員分工：每校四大項各由一位委員負責 ----------
+export const AREAS = ['1', '2', '3', '4'];
+export const areaOfCode = code => String(code).split('-')[0];
+/** 這位委員在這所學校負責哪幾個大項（通常 1 個） */
+export const areasOf = (db, sid, rid) => AREAS.filter(a => db.assignments[sid]?.areas?.[a] === rid);
+/** 這所學校四大項是否都已分派 */
+export const fullyAssigned = (db, sid) => AREAS.every(a => db.assignments[sid]?.areas?.[a]);
+export const isFinal = (db, sid) => !!db.final?.[sid]?.done;
+export const areaDone = (db, sid, a) => !!db.areaReview?.[sid]?.[a]?.done;
+
 // 委員判定：result = pass 符合 / fail 不符合 / na 不適用；符合與不適用都給分
 export function judgment(db, sid, code, track) { return db.judgments[sid]?.[code]?.[track]; }
-export function reviewProgress(rules, db, sid) {
+// area 有給時，judged／total／complete 只算該大項（分數仍是全校）
+export function reviewProgress(rules, db, sid, area) {
   const cl = checklistOf(rules, db, sid);
   let judged = 0, total = 0, score = cl.formPoints * (db.submissions[sid].formFile ? 1 : 0), fails = 0;
   // 進度以「效標」計（雙軌題兩欄都判定才算完成），分數以各欄計
@@ -161,7 +174,7 @@ export function reviewProgress(rules, db, sid) {
       const j = judgment(db, sid, i.code, t.track);
       if (j?.result) { got++; if (j.result === 'fail') fails++; else score += t.points; }
     }
-    if (need) { total++; if (got === need) judged++; }
+    if (need && (!area || areaOfCode(i.code) === area)) { total++; if (got === need) judged++; }
   }
   return { judged, total, score, fails, max: cl.maxScore, pass: score >= rules.pass_score, complete: judged === total };
 }

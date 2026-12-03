@@ -1,7 +1,7 @@
 rules_version = '2';
 // 正式版 Firestore 安全規則（資料結構見 src/backend.js 開頭）。
 // 原則：學校只能看寫自己學校、送出後就不能再改（承辦解鎖才行）；
-//       委員只能看分派給自己的學校，只有主審能寫判定；承辦全部可看可改。
+//       委員只能看分派給自己的學校，只能寫自己負責的大項（每人負責一大項，2026-12-03），定案後不能改；承辦全部可看可改。
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
@@ -14,9 +14,10 @@ service cloud.firestore {
     function isSchool(sid) { return hasAcct() && acct().role == 'school' && acct().school == sid; }
     function isReviewer() { return hasAcct() && acct().role == 'reviewer'; }
     function asgPath(sid) { return /databases/$(db)/documents/assignments/$(sid); }
-    function isLeadOf(sid) { return isReviewer() && exists(asgPath(sid)) && get(asgPath(sid)).data.lead == acct().rid; }
-    function isReviewerOf(sid) { return isReviewer() && exists(asgPath(sid))
-      && (get(asgPath(sid)).data.lead == acct().rid || acct().rid in get(asgPath(sid)).data.assist); }
+    function isReviewerOf(sid) { return isReviewer() && exists(asgPath(sid)) && acct().rid in get(asgPath(sid)).data.rids; }
+    function ownsArea(sid, area) { return isReviewer() && exists(asgPath(sid)) && get(asgPath(sid)).data.areas.get(area, '') == acct().rid; }
+    function finPath(sid) { return /databases/$(db)/documents/final/$(sid); }
+    function isFinal(sid) { return exists(finPath(sid)) && get(finPath(sid)).data.get('done', false) == true; }
 
     match /config/admins {
       allow create: if signedIn() && request.resource.data.emails == [me()];   // 第一位承辦
@@ -40,12 +41,15 @@ service cloud.firestore {
     }
     match /reviewers/{rid} { allow read: if isAdmin() || isReviewer(); allow write: if isAdmin(); }
     match /assignments/{sid} {
-      allow read: if isAdmin() || (isReviewer() && (resource.data.lead == acct().rid || acct().rid in resource.data.assist));
+      allow read: if isAdmin() || (isReviewer() && acct().rid in resource.data.rids);
       allow write: if isAdmin();
     }
-    match /judgments/{sid} { allow read: if isAdmin() || isReviewerOf(sid); allow write: if isAdmin() || isLeadOf(sid); }
-    match /overall/{sid}   { allow read: if isAdmin() || isReviewerOf(sid); allow write: if isAdmin() || isLeadOf(sid); }
-    match /notes/{sid}     { allow read, write: if isAdmin() || isReviewerOf(sid); }
+    // 判定依大項分四份：同校委員都能看，只有負責該大項的委員能寫，定案後只有承辦能改
+    match /judgments/{sid}/areas/{area} {
+      allow read: if isAdmin() || isReviewerOf(sid);
+      allow write: if isAdmin() || (ownsArea(sid, area) && !isFinal(sid));
+    }
+    match /final/{sid} { allow read: if isAdmin() || isReviewerOf(sid); allow write: if isAdmin(); }
     match /authority/{sid} { allow read: if isAdmin() || isSchool(sid) || isReviewerOf(sid); allow write: if isAdmin(); }
     match /logs/{id} {
       allow create: if (isAdmin() || hasAcct()) && request.resource.data.by == me();

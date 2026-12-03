@@ -38,3 +38,8 @@
 .assist-note { background:#fff8e6; border:1px solid #f3d48a; border-radius:10px; padding:10px 14px; margin-top:10px; }
 .readonly-judge { background:#f1f5f9; border-radius:10px; padding:10px 14px; }
 .toc .dot.fail { color:var(--bad); font-weight:800; }
+/* 每位委員負責一大項（2026-12-03）：不是自己負責的大項變淡、唯讀 */
+.toc button.item.other { opacity:.55; }
+.toc .area .mine { display:inline-block; margin-left:6px; padding:0 8px; border-radius:999px; background:var(--brand); color:#fff; font-size:.8rem; }
+.toc .area .whose { font-weight:400; font-size:.85rem; color:var(--muted); margin-left:4px; }
+.lock-note { background:#eef3f8; border:1px dashed #9fb6cc; border-radius:10px; padding:10px 14px; margin-top:16px; }
