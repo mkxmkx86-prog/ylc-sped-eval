@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100418';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100452';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100418';
-import { previewInto, openPreview } from '../src/file-preview.js?v=202612100418';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100418';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100452';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612100452';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100452';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
