@@ -8,3 +8,6 @@ verify/
 firebase-debug.log
 *.bat
 .claude/
+
+# 上線前審查：報告可能寫到系統弱點，不可公開
+審查/
