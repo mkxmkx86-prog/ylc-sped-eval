@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100335';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100418';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100335';
-import { previewInto } from '../src/file-preview.js?v=202612100335';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100335';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100418';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612100418';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100418';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -192,7 +192,7 @@ function renderPanel(sid, it, prev, next) {
         <div class="small muted" style="text-align:right">配分 ${fmt(it.points)} 分<br>${esc(r.type_label)}</div>
       </div>
       <details class="evidence" style="margin-top:10px"><summary style="cursor:pointer;min-height:36px"><strong>📋 檢核資料（學校應提供的佐證）</strong></summary>
-        <ul>${c.evidence.map(e => `<li>${esc(e.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ul></details>
+        <ul>${c.evidence.map(e => `<li>${esc(e.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ul>${(c.evidence_notes || []).map(e => `<p class="small" style="margin:6px 0 0"><strong>${esc(e)}</strong></p>`).join('')}</details>
       <div class="split">
         <div class="box"><h3>🏫 學校填報</h3>${RANGE ? `<p class="range-line">📅 資料範圍 ${RANGE}，超出範圍的資料不列入評鑑</p>` : ''}${schoolSide}</div>
         <div class="pdf" id="pdf"></div>
@@ -298,7 +298,8 @@ function renderSchool(sid) {
       <div class="btn-row"><a class="btn primary big" href="#review/${sid}">${fin ? '查看逐項判定' : myProg(sid).judged ? '繼續逐項審閱' : '開始逐項審閱'} →</a></div>
     </div>
     <div class="stats">
-      <div class="stat"><div class="label">學校自評分</div><div class="value">${fmt(selfScore(rules, db, sid))}</div><div class="small muted">學校${sub.submitted ? '已送出' : '尚未送出'}｜自評表${sub.formFile ? '已上傳' : '未上傳'}</div></div>
+      <div class="stat"><div class="label">學校自評分</div><div class="value">${fmt(selfScore(rules, db, sid))}</div><div class="small muted">學校${sub.submitted ? '已送出' : '尚未送出'}｜自評表${sub.formFile ? '已上傳' : '未上傳'}</div>
+        ${sub.formFile ? '<button class="btn" data-formpv style="margin-top:8px">👁 看學校自評表（核章版）</button>' : ''}</div>
       <div class="stat"><div class="label">委員評定分${fin ? '' : '（試算）'}</div><div class="value" style="color:${rp.pass ? 'var(--ok)' : 'var(--warn)'}">${fmt(rp.score)}</div><div class="small muted">滿分 ${fmt(rp.max)}｜${rules.pass_score} 分以上通過</div></div>
       <div class="stat"><div class="label">全校審閱進度</div><div class="value">${rp.judged} / ${rp.total}</div><div class="small muted">不符合 ${rp.fails} 項</div></div>
       <div class="stat"><div class="label">結果</div><div class="value">${fin ? (rp.pass ? '通過' : '未通過') : '待確認會議'}</div><div class="small muted">${fin ? '已定案' : '由承辦於會後定案'}</div></div>
@@ -330,6 +331,7 @@ function renderSchool(sid) {
     }).join('')}
     ${AREAS.filter(a => !my.includes(a) && ar(a).text).map(a => `<div class="card"><h3>第 ${a} 大項意見（${esc(whoOf(sid, a))}）</h3>
       <div class="readonly-judge">${esc(ar(a).text).replace(/\n/g, '<br>')}</div></div>`).join('')}`;
+  $app.querySelector('[data-formpv]')?.addEventListener('click', () => openPreview({ ...sub.formFile, desc: `${s.name}｜學校上傳的自評表（請確認有承辦人、主任、校長核章）` }));
   const touch = a => { db.areaReview[sid] ??= {}; return db.areaReview[sid][a] ??= { text: '', done: false }; };
   $app.querySelectorAll('[data-atext]').forEach(el => el.addEventListener('input', () => {
     touch(el.dataset.atext).text = el.value; saveDB(db);

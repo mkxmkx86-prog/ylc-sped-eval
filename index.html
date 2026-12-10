@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>雲林縣特殊教育評鑑網頁專區</title>
-<link rel="stylesheet" href="assets/style.css?v=202612100335">
+<link rel="stylesheet" href="assets/style.css?v=202612100418">
 <style>
   .login { max-width:600px; margin:10px auto 24px; text-align:center; }
   .gbtn { display:inline-flex; align-items:center; gap:14px; min-height:60px; padding:0 30px; font-size:1.2rem; font-weight:700; border:2px solid #c3ccd6; border-radius:30px; background:#fff; cursor:pointer; }
@@ -45,7 +45,7 @@
     <p class="muted">不用登入，直接點身分進入。所有學校、委員、檔案都是測試用的，資料只存在這台電腦的瀏覽器裡，不會影響正式資料。</p>
     <div class="roles">
       <a class="role" href="school/?demo"><span class="icon">🏫</span><h2>受評學校</h2><span class="muted">填基本資料與班型、逐項自評、上傳 PDF 佐證、一鍵列印自評表、送出。</span><span class="btn primary">進入學校填報（示範）</span></a>
-      <a class="role" href="reviewer/?demo"><span class="icon">🧑‍⚖️</span><h2>評鑑委員</h2><span class="muted">查看分派的學校、逐項審閱佐證、判定符合／不符合、寫意見。</span><span class="btn primary">進入委員審閱（示範）</span></a>
+      <a class="role" href="reviewer/?demo"><span class="icon">🧑‍⚖️</span><h2>評鑑委員</h2><span class="muted">查看分派的學校、逐項審閱自己負責大項的佐證、判定符合／不符合／不適用、寫意見。</span><span class="btn primary">進入委員審閱（示範）</span></a>
       <a class="role" href="admin/?demo"><span class="icon">🗂️</span><h2>承辦管理</h2><span class="muted">進度看板、帳號名單、分派委員與迴避、期限、主管機關佐證、匯出結果。</span><span class="btn primary">進入承辦管理（示範）</span></a>
     </div>
     <div class="btn-row" style="margin-top:14px"><a class="btn" href="test.html">📋 試用測試指引（任務清單與意見回饋）</a></div>
@@ -64,7 +64,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let B;
-  try { B = await import('./src/backend.js?v=202612100335'); }
+  try { B = await import('./src/backend.js?v=202612100418'); }
   catch (e) { $('gbtn').disabled = true; $('denied').style.display = 'block'; $('denied').innerHTML = '⚠ 連不上登入服務，請檢查網路後重新整理。'; throw e; }
 
   async function show(u) {

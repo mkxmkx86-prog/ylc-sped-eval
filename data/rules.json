@@ -150,13 +150,8 @@
         "no_special_class": null
       },
       "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!has_disabled_students",
-          "reason": "本校無身心障礙學生"
-        }
-      ],
-      "manual_exempt_hint": null
+      "auto_exempt": [],
+      "manual_exempt_hint": "本校無身心障礙學生"
     },
     {
       "code": "1-3-2",
@@ -274,13 +269,8 @@
         "no_special_class": null
       },
       "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!has_disabled_students",
-          "reason": "本校無身心障礙學生就讀普通班"
-        }
-      ],
-      "manual_exempt_hint": null
+      "auto_exempt": [],
+      "manual_exempt_hint": "本校無身心障礙學生就讀普通班（例如僅設集中式特教班）"
     },
     {
       "code": "1-6-1",
@@ -451,7 +441,7 @@
       },
       "core_for_no_special_class": true,
       "auto_exempt": [],
-      "manual_exempt_hint": null,
+      "manual_exempt_hint": "無特教生則免附",
       "dual_split": {
         "disability": 0.5,
         "gifted": 0.5
@@ -477,7 +467,7 @@
       },
       "core_for_no_special_class": true,
       "auto_exempt": [],
-      "manual_exempt_hint": null,
+      "manual_exempt_hint": "無特教生則免附",
       "dual_split": {
         "disability": 0.5,
         "gifted": 0.5
@@ -503,7 +493,7 @@
       },
       "core_for_no_special_class": true,
       "auto_exempt": [],
-      "manual_exempt_hint": null,
+      "manual_exempt_hint": "無特教生則免附",
       "dual_split": {
         "disability": 0.5,
         "gifted": 0.5

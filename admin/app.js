@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100335';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100335';
-import { DEMO, requireRole } from '../src/mode.js?v=202612100335';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100418';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100418';
+import { DEMO, requireRole } from '../src/mode.js?v=202612100418';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612100335');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612100418');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612100335');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612100418');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
@@ -286,7 +286,8 @@ function renderFinal(arg) {
     <div class="card"><h1>確認會議與定案</h1>
       <p class="muted">委員各自判定完後，開「評鑑結果確認會議」。會議如有調整，直接在下面改判定與意見，再按<strong>「定案」</strong>。
       定案後委員不能再改，結果用於報告初稿；需要更正時可以「取消定案」。</p>
-      <div class="btn-row"><label>學校：<select id="fs" style="height:48px;font-size:1rem;min-width:220px">${ids.map(x => `<option value="${x}" ${x === sid ? 'selected' : ''}>${isFinal(db, x) ? '✅ ' : ''}${esc(db.schools[x].name)}</option>`).join('')}</select></label></div>
+      <div class="btn-row"><label>學校：<select id="fs" style="height:48px;font-size:1rem;min-width:220px">${ids.map(x => `<option value="${x}" ${x === sid ? 'selected' : ''}>${isFinal(db, x) ? '✅ ' : ''}${esc(db.schools[x].name)}</option>`).join('')}</select></label>
+        ${db.submissions[sid]?.formFile ? '<button class="btn" id="formpv">👁 看學校自評表（核章版）</button>' : '<span class="hint">⚠ 這所學校還沒上傳自評表（自評表分數不計）</span>'}</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="label">委員評定分${fin ? '' : '（試算）'}</div><div class="value" style="color:${rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${fmt(rp.score)}</div><div class="small muted">滿分 ${fmt(rp.max)}｜${rules.pass_score} 分以上通過</div></div>
@@ -318,6 +319,7 @@ function renderFinal(arg) {
               : `<button class="btn primary big" id="fin" ${rp.complete ? '' : 'disabled'}>定案</button>${rp.complete ? '' : '<span class="hint">所有效標都判定後才能定案。</span>'}`}
       </div></div>`;
   document.getElementById('fs').onchange = e => { location.hash = '#final/' + e.target.value; };
+  document.getElementById('formpv')?.addEventListener('click', () => openPreview({ ...db.submissions[sid].formFile, desc: `${s.name}｜學校上傳的自評表（請確認有承辦人、主任、校長核章）` }));
   const touch = (code, track) => { db.judgments[sid] ??= {}; db.judgments[sid][code] ??= {}; return db.judgments[sid][code][track] ??= { result: null, comment: '' }; };
   $app.querySelectorAll('[data-jr]').forEach(el => el.onchange = () => {
     const [code, track] = el.dataset.jr.split('|'), j = touch(code, track);
