@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100331';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100331';
-import { DEMO, requireRole } from '../src/mode.js?v=202612100331';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100335';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100335';
+import { DEMO, requireRole } from '../src/mode.js?v=202612100335';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -49,26 +49,26 @@ function stageOf(x) {
 // 正式版第一次使用：資料庫是空的，提供「匯入示範學校」做測試
 function renderEmpty() {
   $app.innerHTML = `<div class="card" style="max-width:720px"><h1>資料庫還是空的</h1>
-    <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>假的示範學校</strong>與 4 位假委員，看看各畫面運作。</p>
-    <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（假資料，測試用）</button></div></div>`;
+    <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
+    <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612100331');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612100335');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612100331');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612100335');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
   db.panel = { ...g.panel, ...db.panel };
-  await save(db, ME, '匯入示範學校（假資料）');
+  await save(db, ME, '匯入示範學校（測試資料）');
 }
 const seedCard = () => DEMO || Object.keys(db.schools).some(s => /^S\d\d$/.test(s)) ? '' : `<div class="card" style="margin-top:24px">
-  <h3>🧪 測試工具</h3><p class="muted">正式名單（附件1）之後會從這裡匯入。測試階段可以先加入 10 所<strong>假的示範學校</strong>與 4 位假委員（不會刪掉現有資料）。</p>
-  <button class="btn" id="seed2">匯入示範學校（假資料，測試用）</button></div>`;
+  <h3>🧪 測試工具</h3><p class="muted">正式名單（附件1）之後會從這裡匯入。測試階段可以先加入 10 所<strong>測試用示範學校</strong>與 4 位示範委員（不會刪掉現有資料）。</p>
+  <button class="btn" id="seed2">匯入示範學校（測試資料）</button></div>`;
 function renderBoard() {
   const ids = Object.keys(db.schools);
   if (!DEMO && !ids.length) return renderEmpty();
@@ -158,7 +158,7 @@ function renderAccounts() {
   $app.innerHTML = `
     <div class="card"><h1>帳號名單</h1>
       <p class="muted">登入方式：<strong>Google 帳號＋白名單</strong>。只有列在這裡的 email 能登入，系統依名單決定身分與學校；本系統不經手任何密碼。
-      個人 Gmail 也可以，<strong>每校最多 ${MAX_SCHOOL_ACCOUNTS} 個帳號</strong>。人員異動時直接把 email 改掉即可，改完自動儲存。${DEMO ? '（以下都是假 email）' : ''}</p>
+      個人 Gmail 也可以，<strong>每校最多 ${MAX_SCHOOL_ACCOUNTS} 個帳號</strong>。人員異動時直接把 email 改掉即可，改完自動儲存。${DEMO ? '（以下都是測試用 email）' : ''}</p>
       <div class="btn-row"><button class="btn" id="imp">⬆ 匯入說明會表單名單（CSV）</button><span class="hint">${DEMO ? '示範版不會真的匯入；正式版讀 Google 表單回覆。' : '匯入功能下一階段接上，目前請直接在下面填 email。'}</span></div>
     </div>
     <h2>受評學校</h2>

@@ -32,7 +32,7 @@ export async function delFile(id) { if (id) try { await tx('readwrite', s => s.d
 export async function clearFiles() { try { await tx('readwrite', s => s.clear()); } catch { /* 忽略 */ } }
 async function getFile(id) { if (!id) return null; try { return await tx('readonly', s => s.get(id)); } catch { return null; } }
 
-const FAKE_NOTE = '這是系統內建的<strong>示範假檔案</strong>，只有檔名、沒有內容。<br>示範時自己選一份 PDF 上傳，就能看到實際內容。';
+const FAKE_NOTE = '這是系統內建的<strong>示範用測試檔案</strong>，只有檔名、沒有內容。<br>示範時自己選一份 PDF 上傳，就能看到實際內容。';
 
 let inlineUrl = null;
 /** 把 PDF 直接顯示在頁面某個區塊裡（委員審閱頁右側）。file = { id, name, desc } */

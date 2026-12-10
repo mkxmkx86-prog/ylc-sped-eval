@@ -1,13 +1,13 @@
 // 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
 // 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
-import { buildChecklist } from '../src/rules-engine.js?v=202612100331';
+import { buildChecklist } from '../src/rules-engine.js?v=202612100335';
 
 export const DB_KEY = 'ylc-sped-eval-demo-db-v2';   // v2：改成「每位委員負責一大項」（2026-12-03）
 
 export async function loadData() {
   const [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612100331').then(r => r.json()),
-    fetch('../data/indicators.json?v=202612100331').then(r => r.json()),
+    fetch('../data/rules.json?v=202612100335').then(r => r.json()),
+    fetch('../data/indicators.json?v=202612100335').then(r => r.json()),
   ]);
   const CRIT = {}, IND_OF = {}, AREA_OF = {};
   for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
@@ -45,7 +45,7 @@ export function generateDB(rules) {
   const schools = {}, submissions = {};
   for (const [id, name, district, levels, disability, gifted, dis, twice, progress, submitted] of SCHOOLS) {
     const profile = { levels, disability, gifted, disabled_students: dis, twice_exceptional: twice };
-    schools[id] = { id, name, district, profile, account: `${id.toLowerCase()}@example.edu.tw（假）` };
+    schools[id] = { id, name, district, profile, account: `${id.toLowerCase()}@example.edu.tw（測試）` };
     const cl = buildChecklist(rules, profile, { seniorMode: 'A' });
     const answers = {};
     for (const it of cl.items) {
@@ -64,7 +64,7 @@ export function generateDB(rules) {
           note: rand() < 0.3 ? '本校依規定辦理，詳見佐證檔案。' : '',
           files: auth || exempt ? [] : Array.from({ length: n }, (_, k) => ({
             name: `${it.code}${t.track === 'gifted' ? '_資優' : t.track === 'disability' && it.tracks.length > 1 ? '_身障' : ''}_${pick(FILE_WORDS)}${k + 1}.pdf`,
-            size: Math.round((0.3 + rand() * 6) * 1048576), desc: k === 0 ? '114 學年度資料（假）' : '',
+            size: Math.round((0.3 + rand() * 6) * 1048576), desc: k === 0 ? '114 學年度資料（測試）' : '',
           })),
         };
       }

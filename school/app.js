@@ -1,12 +1,12 @@
 // 學校端填報樣板（假資料、無後端）。評鑑內容與配分全部讀自 data/*.json。
-import { buildChecklist } from '../src/rules-engine.js?v=202612100331';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100331';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612100331';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100331';
+import { buildChecklist } from '../src/rules-engine.js?v=202612100335';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100335';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612100335';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100335';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 const DEMO = {
-  school: '示範國小（假資料）',
+  school: '示範國小（測試資料）',
   year: 116,                                         // 受評學年度（示範）
   deadline: new Date('2028-03-31T23:59:59+08:00'), // 暫定：117 年 3 月底
   maxFileMB: 20,                                     // 暫定：待承辦決定（說明書第 11 節第 4 題）
@@ -14,8 +14,8 @@ const DEMO = {
 const STORE_KEY = 'ylc-sped-eval-demo-school-v1';
 
 const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612100331').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612100331').then(r => r.json()),
+  fetch('../data/rules.json?v=202612100335').then(r => r.json()),
+  fetch('../data/indicators.json?v=202612100335').then(r => r.json()),
 ]);
 const CRIT = {}, IND_OF = {}, AREA_OF = {};
 for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
