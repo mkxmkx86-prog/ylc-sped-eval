@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612030042';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612030042';
-import { DEMO, requireRole } from '../src/mode.js?v=202612030042';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100331';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100331';
+import { DEMO, requireRole } from '../src/mode.js?v=202612100331';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>假的示範學校</strong>與 4 位假委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（假資料，測試用）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612030042');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612100331');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612030042');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612100331');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>測試指引｜雲林縣特殊教育評鑑網頁專區</title>
+<link rel="stylesheet" href="assets/style.css?v=202612100331">
+<style>
+  main { max-width:960px; margin:0 auto; padding:20px 16px 60px; }
+  .url { font-size:1.5rem; font-weight:800; word-break:break-all; color:var(--brand); }
+  .flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+  .flow div { background:var(--bg); border-radius:10px; padding:12px 14px; }
+  .flow b { display:block; color:var(--brand); }
+  .task-card h2 { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .task-card h2 .who { font-size:.95rem; background:var(--autobg); color:var(--auto); padding:2px 12px; border-radius:999px; }
+  .task-card h2 .min { font-size:.9rem; color:var(--muted); font-weight:400; }
+  .steplist { list-style:none; padding:0; margin:12px 0; }
+  .steplist li { display:flex; gap:12px; align-items:flex-start; padding:8px 0; border-bottom:1px dashed var(--line); }
+  .steplist input { width:26px; height:26px; flex:none; margin-top:2px; }
+  .steplist li.ok span { color:var(--muted); text-decoration:line-through; }
+  .look { background:var(--warnbg); border-radius:10px; padding:10px 14px; margin:10px 0; }
+  textarea.fb { width:100%; min-height:90px; font-size:1.05rem; padding:10px; border:2px solid #c3ccd6; border-radius:8px; box-sizing:border-box; }
+  .topics li { margin:8px 0; }
+  .progress { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:8px 16px; text-align:center; font-weight:700; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1f2937; color:#fff; padding:12px 22px; border-radius:10px; display:none; z-index:9; }
+  @media print {
+    .topbar, .progress, .noprint, .btn { display:none !important; }
+    .card { break-inside:avoid; border:1px solid #999; }
+    textarea.fb { min-height:70px; border:1px solid #999; }
+    body { background:#fff; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="title">雲林縣特殊教育評鑑網頁專區</div><div class="spacer"></div><div class="countdown">測試指引</div></header>
+<div class="progress noprint" id="prog"></div>
+<main>
+  <div class="card">
+    <h1>🧪 試用測試指引</h1>
+    <p>這是<strong>示範版</strong>：所有學校、委員、檔案都是假的，不用登入，直接點按鈕進入。</p>
+    <p class="muted">用手機或電腦打開這個網址就能測：</p>
+    <p class="url" id="here"></p>
+    <ul>
+      <li><strong>每台電腦／手機各自一份資料</strong>：您怎麼點都不會影響別人，也不會影響正式資料。</li>
+      <li>同一台裝置可以<strong>切換身分</strong>（學校、四位委員、承辦），扮演整個流程。</li>
+      <li>上傳佐證時請用<strong>任何不含個資的 PDF</strong>（例如會議議程），檔案只存在您自己的瀏覽器。</li>
+      <li>每個任務下方有「意見」欄，想到什麼就寫，最後按「複製全部意見」貼到 LINE 或 email 給承辦學校。</li>
+    </ul>
+    <div class="btn-row noprint">
+      <button class="btn" id="reset">🔄 示範資料重來（清掉剛剛點過的）</button>
+      <button class="btn" onclick="print()">🖨 列印這份指引</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>評鑑流程與網站對應</h2>
+    <div class="flow">
+      <div><b>① 承辦準備</b>建名單、分派 4 位委員、設迴避（任務 A）</div>
+      <div><b>② 學校填報</b>自評、上傳 PDF、列印自評表、送出（任務 B）</div>
+      <div><b>③ 委員審閱</b>每人只判定自己負責的大項（任務 C）</div>
+      <div><b>④ 確認會議</b>會中調整、承辦按定案（任務 D）</div>
+      <div><b>⑤ 結果</b>報告初稿、匯出成績（任務 E）</div>
+    </div>
+    <p class="small muted" style="margin-top:12px">建議時間：先由承辦學校帶大家看一遍（約 10 分鐘），再各自操作任務 A～E（約 25 分鐘），最後一起討論（約 15 分鐘）。</p>
+  </div>
+
+  <div id="tasks"></div>
+
+  <div class="card">
+    <h2>💬 會議要一起決定的事</h2>
+    <p class="muted">以下是系統目前「先暫定」的做法，請縣府確認或修改：</p>
+    <ol class="topics" id="topics"></ol>
+    <h3>整體意見</h3>
+    <textarea class="fb" data-fb="overall" placeholder="例如：字太小、哪個按鈕找不到、還需要什麼功能……"></textarea>
+  </div>
+
+  <div class="card noprint">
+    <h2>📮 送出意見</h2>
+    <p>填寫人（可不填）：<input id="who" style="height:48px;font-size:1.05rem;padding:0 10px;border:2px solid #c3ccd6;border-radius:8px" placeholder="例如：特教科 王小姐"></p>
+    <div class="btn-row">
+      <button class="btn primary big" id="copy">📋 複製全部意見</button>
+      <span class="hint">複製後貼到 LINE 或 email 傳給承辦學校即可。</span>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const TASKS = [
+  { id: 'A', title: '承辦：分派委員與迴避', who: '扮演承辦', min: '約 5 分鐘', go: 'admin/?demo#assign', goLabel: '進入承辦管理（示範）',
+    steps: [
+      '在「① 本組委員分工」看到：第 1 大項王委員、第 2 大項林委員、第 3 大項陳委員、第 4 大項張委員。',
+      '按「套用到全組學校」，注意跳出的提醒：林委員要迴避「示範丙國中」，所以丙國中的第 2 大項沒有套用。',
+      '在「③ 各校分派」找到丙國中，把第 2 大項改成「黃委員（備援）」。和全組不同的格子會變黃色。',
+      '點上方「進度看板」，看每校卡片上顯示「1.王委員｜2.林委員…」。'],
+    look: '每位委員固定負責同一大項、迴避時個別換人，這樣的分工方式符合縣府的作法嗎？' },
+  { id: 'B', title: '學校：填報與上傳佐證', who: '扮演學校', min: '約 8 分鐘', go: 'school/?demo', goLabel: '進入學校填報（示範）',
+    steps: [
+      '看首頁上方的「佐證資料時間範圍」與截止日期。',
+      '第 1 步「基本資料與班型」：改一下班級數，按儲存，看應填效標數量會跟著變。',
+      '第 2 步逐項自評：任選一項，上傳一個不含個資的 PDF，點檔名可以預覽，再選「符合／不符合／不適用」。',
+      '找一項標示「自動免檢附」或「由主管機關提供佐證」的效標，看說明是否清楚。',
+      '第 3 步：按「一鍵列印」，看自評表是不是官方格式。（不用真的印）'],
+    look: '學校承辦（多半是特教老師）照著畫面，能不能不看說明就完成？哪一步會卡住？' },
+  { id: 'C', title: '委員：每人審自己負責的大項', who: '扮演委員', min: '約 8 分鐘', go: 'reviewer/?demo&r=R1', goLabel: '以「王委員（第 1 大項）」進入',
+    extra: [['reviewer/?demo&r=R2', '林委員（第 2 大項）'], ['reviewer/?demo&r=R3', '陳委員（第 3 大項）'], ['reviewer/?demo&r=R4', '張委員（第 4 大項）'], ['reviewer/?demo&r=R5', '黃委員（備援）']],
+    steps: [
+      '用王委員身分，點「示範甲國小」→ 開始逐項審閱。',
+      '左邊目錄標「我負責」的是第 1 大項；其他大項是灰色，點進去只能看、不能判定。',
+      '在第 1 大項選幾項，點學校上傳的檔案預覽，再判定「符合／不符合／不適用」；選「不符合」時寫具體意見。',
+      '回到學校總覽，在「我負責的大項意見」寫幾句特色與建議。',
+      '換成林委員身分（上方「示範身分」選單或下面的按鈕），看到的是第 2 大項，而且看得到王委員寫的意見。'],
+    look: '委員只審一大項、其他大項唯讀，這個分工對委員來說清楚嗎？意見欄夠用嗎？' },
+  { id: 'D', title: '確認會議與定案', who: '扮演承辦', min: '約 5 分鐘', go: 'admin/?demo#final', goLabel: '進入「確認會議與定案」',
+    steps: [
+      '選一所學校，看四大項各由哪位委員判定、目前分數多少、哪些「不符合」。',
+      '模擬會議中討論後修改某一項的判定（會標記為會議調整）。',
+      '按「帶入委員大項意見」，整理成綜合意見。',
+      '全部判定完成後按「定案」，看結果顯示「通過／未通過」。',
+      '回到委員端看同一所學校，應顯示「本校已定案，不能再修改」。'],
+    look: '「承辦在會後按定案」符合實際開會流程嗎？綜合意見由誰寫比較合適？' },
+  { id: 'E', title: '結果與匯出', who: '扮演承辦', min: '約 3 分鐘', go: 'admin/?demo#export', goLabel: '進入「匯出」',
+    steps: [
+      '看已定案學校的報告初稿（各大項委員、分數、意見）。',
+      '按「下載全縣結果總表」，用 Excel 打開看看欄位。',
+      '點「操作紀錄」，看誰在什麼時候做了什麼事。'],
+    look: '報告初稿需要套用縣府既有的 Word 範本嗎？匯出欄位還缺什麼？' },
+];
+const TOPICS = [
+  '綜合意見由誰寫？（暫定：四位委員各寫大項意見，承辦在確認會議後整合成綜合意見）',
+  '單一 PDF 檔案大小上限與每校總量上限（建議單檔 20 MB）',
+  '報告初稿是否有既有 Word 範本要套用',
+  '正式網址：用目前的 GitHub 網址，或掛在特教資源中心網站底下',
+  '評鑑結束後資料（含學校上傳檔案）保存多久、何時刪除',
+  '檔案存放：縣網能否提供共用雲端硬碟（目前過渡方案為承辦學校帳號）',
+  '申復流程要不要也在網站上進行',
+];
+const KEY = 'ylc-sped-eval-test-guide';
+const st = JSON.parse(localStorage.getItem(KEY) || '{"chk":{},"fb":{}}');
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+document.getElementById('here').textContent = location.href.split(/[?#]/)[0];
+document.getElementById('tasks').innerHTML = TASKS.map(t => `
+  <div class="card task-card">
+    <h2>任務 ${t.id}｜${t.title} <span class="who">${t.who}</span> <span class="min">${t.min}</span></h2>
+    <div class="btn-row noprint"><a class="btn primary big" href="${t.go}" target="_blank">${t.goLabel} ↗</a>
+      ${(t.extra || []).map(([h, l]) => `<a class="btn" href="${h}" target="_blank">${l} ↗</a>`).join('')}</div>
+    <ul class="steplist">${t.steps.map((s, i) => { const k = t.id + i;
+      return `<li class="${st.chk[k] ? 'ok' : ''}"><input type="checkbox" data-chk="${k}" ${st.chk[k] ? 'checked' : ''} aria-label="完成"><span>${esc(s)}</span></li>`; }).join('')}</ul>
+    <div class="look">🔍 <strong>請特別看：</strong>${esc(t.look)}</div>
+    <textarea class="fb" data-fb="${t.id}" placeholder="任務 ${t.id} 的意見（哪裡不清楚、想改什麼）"></textarea>
+  </div>`).join('');
+document.getElementById('topics').innerHTML = TOPICS.map((t, i) => `<li>${esc(t)}<textarea class="fb" data-fb="T${i}" style="min-height:56px;margin-top:6px" placeholder="縣府意見"></textarea></li>`).join('');
+
+const total = TASKS.reduce((n, t) => n + t.steps.length, 0);
+const prog = () => { const n = Object.values(st.chk).filter(Boolean).length;
+  document.getElementById('prog').textContent = `測試進度：${n} / ${total} 步　（點步驟前的方框打勾）`; };
+prog();
+document.querySelectorAll('[data-chk]').forEach(el => el.addEventListener('change', () => {
+  st.chk[el.dataset.chk] = el.checked; el.closest('li').classList.toggle('ok', el.checked); save(); prog(); }));
+document.querySelectorAll('[data-fb]').forEach(el => { el.value = st.fb[el.dataset.fb] || '';
+  el.addEventListener('input', () => { st.fb[el.dataset.fb] = el.value; save(); }); });
+const who = document.getElementById('who'); who.value = st.who || '';
+who.addEventListener('input', () => { st.who = who.value; save(); });
+
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500); }
+document.getElementById('copy').onclick = async () => {
+  const L = [`【特教評鑑網站試用意見】${st.who ? '填寫人：' + st.who : ''}`, `完成步驟：${Object.values(st.chk).filter(Boolean).length} / ${total}`, ''];
+  for (const t of TASKS) if (st.fb[t.id]?.trim()) L.push(`■ 任務 ${t.id}｜${t.title}`, st.fb[t.id].trim(), '');
+  TOPICS.forEach((t, i) => { if (st.fb['T' + i]?.trim()) L.push(`■ 討論：${t}`, st.fb['T' + i].trim(), ''); });
+  if (st.fb.overall?.trim()) L.push('■ 整體意見', st.fb.overall.trim());
+  const txt = L.join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('已複製，請貼到 LINE 或 email'); }
+  catch { prompt('請全選複製下面文字：', txt); }
+};
+document.getElementById('reset').onclick = () => {
+  if (!confirm('要把示範資料（學校、委員、承辦剛剛點過的）全部重來嗎？\n這份指引的勾選與意見會保留。')) return;
+  ['ylc-sped-eval-demo-school-v1', 'ylc-sped-eval-demo-db-v1', 'ylc-sped-eval-demo-db-v2', 'ylc-sped-eval-demo-reviewer'].forEach(k => localStorage.removeItem(k));
+  indexedDB.deleteDatabase('ylc-sped-eval-demo-files');
+  toast('示範資料已重來');
+};
+</script>
+</body>
+</html>

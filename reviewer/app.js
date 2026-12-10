@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612030042';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100331';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612030042';
-import { previewInto } from '../src/file-preview.js?v=202612030042';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612030042';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100331';
+import { previewInto } from '../src/file-preview.js?v=202612100331';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100331';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -16,6 +16,9 @@ const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
 const db = loadDB(rules);
 const RANGE = dataRangeText(rules, db.year ?? 116);
 const WHO_KEY = 'ylc-sped-eval-demo-reviewer';
+// 測試指引可用 ?demo&r=R2 直接指定示範委員身分
+const askR = new URLSearchParams(location.search).get('r');
+if (askR && db.reviewers[askR]) localStorage.setItem(WHO_KEY, askR);
 let me = localStorage.getItem(WHO_KEY) || 'R1';
 const $app = document.getElementById('app');
 const SELF = { pass: '符合', fail: '不符合', na: '不適用' };
