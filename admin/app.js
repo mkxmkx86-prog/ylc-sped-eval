@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
-import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
+import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612100452';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612100452';
-import { DEMO, requireRole } from '../src/mode.js?v=202612100452';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110040';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110040';
+import { DEMO, requireRole } from '../src/mode.js?v=202612110040';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -18,7 +18,7 @@ else {
   db = await B.loadAdminDB();
   save = (d, w, what) => B.saveLive(d, w, what).catch(e => alert('存檔失敗，請重新整理後再試：' + (e.code || e.message)));
 }
-const TABS = [['board', '進度看板'], ['accounts', '帳號名單'], ['assign', '委員分派與迴避'], ['final', '確認會議與定案'], ['phases', '期限設定'], ['authority', '主管機關佐證'], ['export', '匯出'], ['log', '操作紀錄']];
+const TABS = [['board', '進度看板'], ['profiles', '學校班型'], ['accounts', '帳號名單'], ['assign', '委員分派與迴避'], ['final', '確認會議與定案'], ['phases', '期限設定'], ['authority', '主管機關佐證'], ['export', '匯出'], ['log', '操作紀錄']];
 const AUTH_CODES = rules.criteria.filter(c => c.evidence_source === 'authority').map(c => c.code);
 
 function chrome(tab) {
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612100452');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612110040');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612100452');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612110040');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
@@ -90,7 +90,7 @@ function renderBoard() {
       <div class="kpi ${nAsg === ids.length ? 'ok' : 'warn'}"><div class="label">已分派委員</div><div class="value">${nAsg} / ${ids.length}</div><div class="bar"><div style="width:${pct(nAsg, ids.length)}%"></div></div></div>
       <div class="kpi ${nAreaAll && nArea === nAreaAll ? 'ok' : 'warn'}"><div class="label">委員已完成（校×大項）</div><div class="value">${nArea} / ${nAreaAll}</div><div class="bar"><div style="width:${pct(nArea, nAreaAll)}%"></div></div></div>
       <div class="kpi ${nFin === ids.length ? 'ok' : 'gray'}"><div class="label">已定案</div><div class="value">${nFin} / ${ids.length}</div></div>
-      <div class="kpi ${nNo ? 'bad' : 'ok'}"><div class="label">通過／未通過</div><div class="value">${nOk} ／ <span style="color:${nNo ? 'var(--bad)' : 'inherit'}">${nNo}</span></div><div class="small muted">只算已判定完的學校（含試算）</div></div>
+      <div class="kpi ${nNo ? 'bad' : 'ok'}"><div class="label">通過／未通過</div><div class="value">${nOk} ／ <span style="color:${nNo ? 'var(--bad)' : 'inherit'}">${nNo}</span></div><div class="small muted">只算已判定完的學校（含試算）｜全部效標符合才通過</div></div>
     </div>
     <p class="hint" style="margin:0 0 8px">點下面的按鈕，只看某一種狀態的學校：</p>
     <div class="pills">
@@ -122,8 +122,8 @@ function schoolCard({ sid, sp, rp, sub, a, stage }) {
       <div class="bar blue"><div style="width:${a && rp.total ? rp.judged / rp.total * 100 : 0}%"></div></div>
       <div class="meta">${AREAS.map(k => `${k}.${asg[k] ? esc(reviewerName(asg[k])) : '<span class="err">未分派</span>'}${areaDone(db, sid, k) ? ' ✓' : ''}`).join('｜')}</div></div>
     <div class="scores">
-      <div><div class="label">學校自評分</div><div class="v">${fmt(selfScore(rules, db, sid))}</div></div>
-      <div><div class="label">委員評定分</div><div class="v" style="color:${a && rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${a && rp.judged ? fmt(rp.score) : '—'}</div>${a && rp.judged && !rp.complete ? '<div class="label">（審閱中，試算）</div>' : ''}</div>
+      <div><div class="label">學校自評不符合</div><div class="v">${selfFails(rules, db, sid)} 項</div></div>
+      <div><div class="label">委員判定不符合</div><div class="v" style="color:${rp.allFails ? 'var(--bad)' : a && rp.complete ? 'var(--ok)' : 'inherit'}">${a && rp.judged ? rp.allFails + ' 項' : '—'}</div>${a && rp.judged && !rp.complete ? '<div class="label">（審閱中）</div>' : ''}</div>
     </div>
     <div class="foot">
       ${!a ? '<a class="btn" href="#assign">去分派委員</a>' : ''}
@@ -147,6 +147,86 @@ function reviewerCard(r) {
     <div><div class="meta">負責的學校</div><div class="chips">${mine.map(x => `<span class="chip ${areaDone(db, x.sid, x.a) ? 'ok' : ''}">${areaDone(db, x.sid, x.a) ? '✓ ' : ''}${esc(db.schools[x.sid].name)}${areas.length > 1 ? `（${x.a}）` : ''}</span>`).join('') || '<span class="meta">—</span>'}</div></div>
     ${avoid.length ? `<div class="meta">迴避：${avoid.map(s => esc(db.schools[s]?.name || s)).join('、')}</div>` : ''}
   </div>`;
+}
+
+// ---------- 學校班型（2026-12-10：由承辦在後台設定，學校端只能看） ----------
+let profSid = null;
+const PF = [['lv', 'elementary', '國小'], ['lv', 'junior', '國中']];
+const PN = [['d', 'self_contained', '集中式'], ['d', 'resource', '資源班'], ['d', 'itinerant', '巡迴'],
+            ['g', 'resource', '資源班'], ['g', 'itinerant', '巡迴'], ['n', 'disabled_students', '身障生'], ['n', 'twice_exceptional', '雙重特殊生']];
+const ST_LABEL = { required: '應評', auto_exempt: '免檢附', optional: '免檢附', excluded: '免檢附' };
+function renderProfiles() {
+  const ids = Object.keys(db.schools);
+  profSid = ids.includes(profSid) ? profSid : ids[0];
+  const locked = sid => db.submissions[sid]?.submitted || isFinal(db, sid);
+  const NUM = 'width:64px;height:44px;font-size:1rem;border:2px solid #c3ccd6;border-radius:8px;text-align:center';
+  const val = (p, g, k) => g === 'lv' ? !!p.levels?.[k] : g === 'd' ? p.disability?.[k] || 0 : g === 'g' ? p.gifted?.[k] || 0 : p[k] || 0;
+  $app.innerHTML = `
+    <div class="card"><h1>學校班型</h1>
+      <p class="muted">請依教育處<strong>核定的班級</strong>設定各校學制與班型。系統依班型自動決定每校「要評」哪些效標，其餘效標在學校端一律顯示為灰色的
+      <strong>「免檢附／不適用」</strong>，學校不能改，避免填錯。同時設身障班＋資優班的學校，雙軌題會自動分成身障、資優兩欄。</p>
+      <p class="hint">學校已送出或已定案時不能改（要改請先到進度看板解鎖）。改完自動儲存，學校端重新整理就會看到。</p></div>
+    <div class="card" style="padding:0;overflow:auto">
+      <table class="sum"><thead>
+        <tr><th rowspan="2" style="width:150px">學校</th><th colspan="2">學制</th><th colspan="3">身心障礙類（班數）</th><th colspan="2">資賦優異類（班數）</th><th colspan="2">學生人數</th><th rowspan="2" style="width:200px">系統判定</th></tr>
+        <tr>${PF.map(x => `<th>${x[2]}</th>`).join('')}${PN.map(x => `<th>${x[2]}</th>`).join('')}</tr></thead><tbody>
+      ${ids.map(sid => {
+        const p = db.schools[sid].profile, cl = checklistOf(rules, db, sid), L = locked(sid) ? 'disabled' : '';
+        return `<tr style="${sid === profSid ? 'background:#eef4ff' : ''}">
+          <td><strong>${esc(db.schools[sid].name)}</strong><div class="small muted">${esc(db.schools[sid].district)}${locked(sid) ? '｜<strong>已送出，鎖定</strong>' : ''}</div></td>
+          ${PF.map(([g, k]) => `<td style="text-align:center"><input type="checkbox" style="width:24px;height:24px" data-pf="${sid}|${g}|${k}" ${val(p, g, k) ? 'checked' : ''} ${L}></td>`).join('')}
+          ${PN.map(([g, k]) => `<td><input type="number" min="0" style="${NUM}" data-pf="${sid}|${g}|${k}" value="${val(p, g, k)}" ${L}></td>`).join('')}
+          <td><strong>${esc(cl.profileLabel)}</strong><div class="small">應評 <strong>${cl.counts.required}</strong> 項｜免檢附 ${cl.counts.exempt} 項</div>
+            <button class="btn" style="margin-top:4px" data-pview="${sid}">${sid === profSid ? '▼ 清單在下方' : '看清單'}</button></td></tr>`;
+      }).join('')}</tbody></table>
+    </div>
+    <div id="pdetail"></div>
+    <details class="card"><summary style="cursor:pointer;min-height:44px;font-size:1.1rem"><strong>📖 規則對照表：三種班型各要評哪些效標</strong>（點開）</summary>${ruleMatrix()}</details>`;
+  renderProfileDetail();
+  $app.querySelectorAll('[data-pview]').forEach(b => b.onclick = () => { profSid = b.dataset.pview; renderProfiles(); document.getElementById('pdetail').scrollIntoView(); });
+  $app.querySelectorAll('[data-pf]').forEach(el => el.onchange = () => {
+    const [sid, g, k] = el.dataset.pf.split('|'), p = db.schools[sid].profile;
+    const n = Math.max(0, parseInt(el.value, 10) || 0);
+    if (g === 'lv') {
+      (p.levels ??= {})[k] = el.checked;
+      if (!p.levels.elementary && !p.levels.junior) { p.levels[k] = true; return alert('每校至少要有一個學制（國小或國中）。'); }
+    }
+    if (g === 'd') (p.disability ??= {})[k] = n;
+    if (g === 'g') (p.gifted ??= {})[k] = n;
+    if (g === 'n') p[k] = n;
+    const cl = checklistOf(rules, db, sid);
+    profSid = sid;
+    save(db, ME, `${db.schools[sid].name} 班型改為：${classSummary(p)}（應評 ${cl.counts.required} 項）`); toast('已儲存'); renderProfiles();
+  });
+}
+function renderProfileDetail() {
+  const sid = profSid, s = db.schools[sid], cl = checklistOf(rules, db, sid);
+  let html = '', lastA;
+  for (const it of cl.items) {
+    const a = AREA_OF[it.code];
+    if (a !== lastA) { html += `${lastA ? '</div>' : ''}<h3 style="margin:14px 0 6px">${a.code}、${esc(a.name)}</h3><div class="plist">`; lastA = a; }
+    const on = it.status === 'required';
+    const tr = on && it.tracks.length > 1 ? `　<span class="small">（${it.tracks.map(t => t.status === 'required' ? TRACK_LABEL[t.track].slice(0, 4) + '要填' : TRACK_LABEL[t.track].slice(0, 4) + '免檢附').join('、')}）</span>` : '';
+    html += `<div class="prow ${on ? 'on' : 'off'}"><span class="code">${it.code}</span><span class="st">${ST_LABEL[it.status]}</span>
+      <span class="tx">${esc(CRIT[it.code].text)}${tr}${on ? '' : `<div class="small">${esc(it.reason || '')}</div>`}</span></div>`;
+  }
+  document.getElementById('pdetail').innerHTML = `<div class="card"><h2>${esc(s.name)}：學校端會看到的清單</h2>
+    <p class="muted">${esc(classSummary(s.profile))}｜系統判定：<strong>${esc(cl.profileLabel)}</strong>｜應評 <strong>${cl.counts.required}</strong> 項，
+    免檢附／不適用 ${cl.counts.exempt} 項（灰色，學校不用填）</p>${html}</div></div>`;
+}
+function ruleMatrix() {
+  const P = Object.keys(rules.profiles);
+  const cond = c => [
+    ...(c.auto_exempt || []).map(a => `免檢附：${a.reason}`),
+    ...(c.type === 'dual' ? ['同時設身障＋資優者分兩欄填'] : []),
+    ...(c.exclude_reason ? [c.exclude_reason] : []),
+    ...(c.manual_exempt_hint ? [`學校可勾免檢附：${c.manual_exempt_hint}`] : []),
+  ].join('<br>');
+  return `<p class="hint">●＝要評　—＝免檢附／不適用。「條件」欄是同班型內，還會依學制、有無個案再判斷的規則（取自 data/rules.json）。</p>
+    <div style="overflow:auto"><table class="sum"><thead><tr><th style="width:70px">效標</th><th>效標內容</th>${P.map(k => `<th style="width:90px">${esc(rules.profiles[k])}</th>`).join('')}<th style="width:28%">條件</th></tr></thead><tbody>
+    ${rules.criteria.map(c => `<tr><td><strong>${c.code}</strong></td><td class="small">${esc(CRIT[c.code].text)}</td>
+      ${P.map(k => `<td style="text-align:center;font-size:1.2rem">${c.applies_to.includes(k) ? '●' : '<span class="muted">—</span>'}</td>`).join('')}
+      <td class="small">${cond(c)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 // ---------- 帳號名單（白名單） ----------
@@ -280,19 +360,19 @@ function renderFinal(arg) {
   const sid = ids.includes(arg) ? arg : ids[0];
   const s = db.schools[sid], cl = checklistOf(rules, db, sid), rp = reviewProgress(rules, db, sid);
   const fin = isFinal(db, sid), f = db.final[sid] || {}, asg = db.assignments[sid].areas;
-  const items = scoredItems(cl).filter(i => i.status !== 'auto_exempt');
+  const items = activeItems(cl);
   const areaText = a => db.areaReview[sid]?.[a]?.text || '';
   $app.innerHTML = `
     <div class="card"><h1>確認會議與定案</h1>
       <p class="muted">委員各自判定完後，開「評鑑結果確認會議」。會議如有調整，直接在下面改判定與意見，再按<strong>「定案」</strong>。
       定案後委員不能再改，結果用於報告初稿；需要更正時可以「取消定案」。</p>
       <div class="btn-row"><label>學校：<select id="fs" style="height:48px;font-size:1rem;min-width:220px">${ids.map(x => `<option value="${x}" ${x === sid ? 'selected' : ''}>${isFinal(db, x) ? '✅ ' : ''}${esc(db.schools[x].name)}</option>`).join('')}</select></label>
-        ${db.submissions[sid]?.formFile ? '<button class="btn" id="formpv">👁 看學校自評表（核章版）</button>' : '<span class="hint">⚠ 這所學校還沒上傳自評表（自評表分數不計）</span>'}</div>
+        ${db.submissions[sid]?.formFile ? '<button class="btn" id="formpv">👁 看學校自評表（核章版）</button>' : '<span class="hint">⚠ 這所學校還沒上傳核章的自評表</span>'}</div>
     </div>
     <div class="stats">
-      <div class="stat"><div class="label">委員評定分${fin ? '' : '（試算）'}</div><div class="value" style="color:${rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${fmt(rp.score)}</div><div class="small muted">滿分 ${fmt(rp.max)}｜${rules.pass_score} 分以上通過</div></div>
-      <div class="stat"><div class="label">已判定</div><div class="value">${rp.judged} / ${rp.total}</div><div class="small muted">不符合 ${rp.fails} 項</div></div>
-      <div class="stat"><div class="label">結果</div><div class="value">${fin ? (rp.pass ? '通過' : '未通過') : rp.complete ? (rp.pass ? '通過（試算）' : '未通過（試算）') : '審閱中'}</div><div class="small muted">${fin ? `已定案 ${rocDate(f.at)}` : '尚未定案'}</div></div>
+      <div class="stat"><div class="label">已判定</div><div class="value">${rp.judged} / ${rp.total}</div><div class="small muted">本校適用的效標</div></div>
+      <div class="stat"><div class="label">判定不符合</div><div class="value" style="color:${rp.fails ? 'var(--bad)' : 'inherit'}">${rp.fails} 項</div><div class="small muted">有任何一項不符合即未通過</div></div>
+      <div class="stat"><div class="label">結果</div><div class="value" style="color:${rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${resultText(rp, fin)}</div><div class="small muted">${fin ? `已定案 ${rocDate(f.at)}` : '尚未定案'}</div></div>
     </div>
     ${AREAS.map(a => {
       const list = items.filter(i => areaOfCode(i.code) === a);
@@ -340,9 +420,9 @@ function renderFinal(arg) {
     box.value = box.value ? box.value + '\n' + t : t; saveText(); save(db, ME, `${s.name} 帶入委員大項意見`);
   });
   document.getElementById('fin')?.addEventListener('click', () => {
-    if (!confirm(`確定要將「${s.name}」定案嗎？\n結果：${rp.pass ? '通過' : '未通過'}（${fmt(rp.score)} 分）\n定案後委員不能再修改。`)) return;
+    if (!confirm(`確定要將「${s.name}」定案嗎？\n結果：${rp.pass ? '通過' : `未通過（不符合 ${rp.fails} 項，需改善後追蹤評鑑）`}\n定案後委員不能再修改。`)) return;
     saveText(); db.final[sid] = { ...db.final[sid], done: true, at: new Date().toISOString(), by: ME };
-    save(db, ME, `${s.name} 定案（${rp.pass ? '通過' : '未通過'}，${fmt(rp.score)} 分）`); toast('已定案'); renderFinal(sid);
+    save(db, ME, `${s.name} 定案（${rp.pass ? '通過' : `未通過，不符合 ${rp.fails} 項`}）`); toast('已定案'); renderFinal(sid);
   });
   document.getElementById('unfin')?.addEventListener('click', () => {
     if (!confirm(`確定要取消「${s.name}」的定案嗎？取消後委員可以再修改。`)) return;
@@ -426,7 +506,7 @@ function renderExport() {
     <div class="card"><h1>匯出</h1>
       <div class="btn-row">
         <button class="btn primary big" id="csv">⬇ 下載全縣結果總表（Excel 可開的 CSV）</button>
-        <span class="hint">每校一列：班型、自評分、委員評定分、通過與否、不符合項目。</span>
+        <span class="hint">每校一列：班型、自評不符合數、委員判定不符合數、通過與否、待追蹤評鑑的效標。</span>
       </div></div>
     <div class="card">
       <h2>各校評鑑報告初稿（預覽）</h2>
@@ -444,7 +524,7 @@ function renderExport() {
 }
 function failsOf(sid) {
   const out = [];
-  for (const it of scoredItems(checklistOf(rules, db, sid))) for (const t of it.tracks) {
+  for (const it of activeItems(checklistOf(rules, db, sid))) for (const t of it.tracks) {
     const j = judgment(db, sid, it.code, t.track);
     if (j?.result === 'fail') out.push({ code: it.code, track: t.track, comment: j.comment });
   }
@@ -459,21 +539,22 @@ function renderReport() {
     <table><tr><th style="width:120px">受評學校</th><td>${esc(s.name)}</td><th style="width:100px">行政區</th><td>${s.district}</td></tr>
       <tr><th>班型</th><td colspan="3">${classSummary(s.profile)}</td></tr>
       <tr><th>評鑑委員</th><td colspan="3">${AREAS.map(a => `${a}. ${esc(AREA_NAME[a])}：${esc(reviewerName(asg[a]))}`).join('<br>')}</td></tr>
-      <tr><th>評定分數</th><td>${fmt(rp.score)} 分</td><th>評鑑結果</th><td><strong>${fin.done ? (rp.pass ? '通過' : '未通過') : rp.complete ? '（尚未定案）' : '（審閱尚未完成）'}</strong></td></tr></table>
+      <tr><th>判定不符合</th><td>${rp.allFails} 項</td><th>評鑑結果</th><td><strong>${fin.done ? (rp.pass ? '通過' : '未通過') : rp.complete ? '（尚未定案）' : '（審閱尚未完成）'}</strong></td></tr></table>
     <h3>一、綜合意見</h3>${fin.text ? `<p>${esc(fin.text).replace(/\n/g, '<br>')}</p>` : areaTexts || '<p>（尚未撰寫）</p>'}
     <h3>二、不符合之參考效標與具體意見</h3>
     ${fails.length ? `<table><tr><th style="width:80px">效標</th><th style="width:110px">評鑑項目</th><th>具體意見</th></tr>
       ${fails.map(f => `<tr><td>${f.code}${f.track !== 'shared' ? `<br><span style="font-size:.85rem">${TRACK_LABEL[f.track]}</span>` : ''}</td><td>${esc(AREA_OF[f.code].name)}</td><td>${esc(f.comment || '')}</td></tr>`).join('')}</table>`
       : '<p>無。</p>'}
+    ${fails.length ? `<h3>三、追蹤評鑑</h3><p>${esc(rules.result_rule.follow_up_text)}</p>` : ''}
     <p style="margin-top:24px;font-size:.9rem">※ 學校如對初稿有異議，得於收到後 14 日內提出申復（以 1 次為限）。</p>`;
 }
 function downloadCSV() {
-  const head = ['學校', '行政區', '班型', '學校送出', '自評分', '委員評定分', '評鑑結果', '不符合效標'];
+  const head = ['學校', '行政區', '班型', '學校送出', '自評不符合（項）', '委員判定不符合（項）', '評鑑結果', '待追蹤評鑑效標'];
   const lines = [head];
   for (const sid of Object.keys(db.schools)) {
     const s = db.schools[sid], rp = reviewProgress(rules, db, sid), a = db.assignments[sid], fin = isFinal(db, sid);
-    lines.push([s.name, s.district, classSummary(s.profile), db.submissions[sid].submitted ? '是' : '否', fmt(selfScore(rules, db, sid)),
-      a ? fmt(rp.score) : '', fin ? (rp.pass ? '通過' : '未通過') : rp.complete ? '尚未定案' : '審閱中', failsOf(sid).map(f => f.code).join(' ')]);
+    lines.push([s.name, s.district, classSummary(s.profile), db.submissions[sid].submitted ? '是' : '否', selfFails(rules, db, sid),
+      a ? rp.allFails : '', fin ? (rp.pass ? '通過' : '未通過') : rp.complete ? '尚未定案' : '審閱中', [...new Set(failsOf(sid).map(f => f.code))].join(' ')]);
   }
   const csv = '﻿' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -495,7 +576,7 @@ document.addEventListener('click', e => { const r = e.target.closest('[data-rep]
 function route() {
   const [tab, arg] = (location.hash.slice(1) || 'board').split('/');
   chrome(tab);
-  ({ board: renderBoard, accounts: renderAccounts, assign: renderAssign, final: renderFinal, phases: renderPhases, authority: renderAuthority, export: renderExport, log: renderLog }[tab] || renderBoard)(arg);
+  ({ board: renderBoard, profiles: renderProfiles, accounts: renderAccounts, assign: renderAssign, final: renderFinal, phases: renderPhases, authority: renderAuthority, export: renderExport, log: renderLog }[tab] || renderBoard)(arg);
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);

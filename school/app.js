@@ -1,22 +1,26 @@
-// 學校端填報樣板（假資料、無後端）。評鑑內容與配分全部讀自 data/*.json。
-import { buildChecklist } from '../src/rules-engine.js?v=202612100452';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100452';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612100452';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100452';
+// 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
+// 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
+import { buildChecklist } from '../src/rules-engine.js?v=202612110040';
+import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110040';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110040';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110040';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110040';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
+const [rules, ind] = await Promise.all([
+  fetch('../data/rules.json?v=202612110040').then(r => r.json()),
+  fetch('../data/indicators.json?v=202612110040').then(r => r.json()),
+]);
+// 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校
+const DEMO_DB = loadDB(rules);
+const SID = (q => DEMO_DB.schools[q] ? q : 'S10')(new URLSearchParams(location.search).get('s'));
 const DEMO = {
-  school: '示範國小（測試資料）',
+  school: DEMO_DB.schools[SID].name + '（測試資料）',
   year: 116,                                         // 受評學年度（示範）
   deadline: new Date('2028-03-31T23:59:59+08:00'), // 暫定：117 年 3 月底
   maxFileMB: 20,                                     // 暫定：待承辦決定（說明書第 11 節第 4 題）
 };
-const STORE_KEY = 'ylc-sped-eval-demo-school-v1';
-
-const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612100452').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612100452').then(r => r.json()),
-]);
+const STORE_KEY = 'ylc-sped-eval-demo-school-v2-' + SID;   // v2：不計分版（2026-12-11），每校分開存
 const CRIT = {}, IND_OF = {}, AREA_OF = {};
 for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
   CRIT[c.code] = c; IND_OF[c.code] = i; AREA_OF[c.code] = a;
@@ -29,9 +33,7 @@ const SELF = { pass: '符合', fail: '不符合', na: '不適用' };
 
 // ---------- 狀態 ----------
 const defaultState = () => ({
-  profile: { levels: { elementary: true, junior: false }, disability: { self_contained: 0, resource: 1, itinerant: 0 },
-             gifted: { resource: 0, itinerant: 0 }, disabled_students: 6, twice_exceptional: 0 },
-  profileSaved: false,
+  profileSaved: false,   // 學校已確認「承辦設定的班型」正確
   answers: {}, formFile: null, submitted: false, savedAt: null,
   formInfo: defaultFormInfo(),
 });
@@ -42,9 +44,11 @@ function defaultFormInfo() {
 }
 let state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || defaultState();
 state.formInfo ??= defaultFormInfo();
+// 班型一律以承辦後台設定為準（學校不能改）
+Object.defineProperty(state, 'profile', { get: () => DEMO_DB.schools[SID].profile, enumerable: false });
 const save = () => { state.savedAt = new Date().toISOString(); localStorage.setItem(STORE_KEY, JSON.stringify(state)); };
 
-const checklist = () => buildChecklist(rules, state.profile, { seniorMode: 'A' }); // 高中先不處理
+const checklist = () => buildChecklist(rules, state.profile);
 const ans = (code, track) => {
   state.answers[code] ??= {};
   return state.answers[code][track] ??= {
@@ -54,6 +58,7 @@ const ans = (code, track) => {
 };
 const peek = (code, track) => state.answers[code]?.[track];
 
+const isNA = it => it.status !== 'required';   // 依班型免檢附／不適用（灰色、鎖定）
 // 單軌狀態：done 完成／partial 未完成／todo 未填／auto 系統自動免附
 function trackStatus(code, t) {
   if (t.status === 'auto_exempt') return { s: 'auto', msg: '系統已自動判定免檢附' };
@@ -67,36 +72,29 @@ function trackStatus(code, t) {
   return missing.length ? { s: 'partial', msg: '還差：' + missing.join('、') } : { s: 'done', msg: '已完成' };
 }
 function itemStatus(item) {
-  if (item.status === 'auto_exempt') return 'auto';
+  if (isNA(item)) return 'na';
   const ss = item.tracks.map(t => trackStatus(item.code, t).s).filter(s => s !== 'auto');
   if (ss.every(s => s === 'done')) return 'done';
   if (ss.every(s => s === 'todo')) return 'todo';
   return 'partial';
 }
-function trackScore(code, t) {
-  if (t.status === 'auto_exempt') return t.points;
-  const a = peek(code, t.track);
-  if (!a || trackStatus(code, t).s !== 'done') return 0;
-  return a.mode !== 'exempt' && a.self === 'fail' ? 0 : t.points;
-}
+const trackFail = (code, t) => t.status !== 'auto_exempt' && peek(code, t.track)?.self === 'fail';
 function summary() {
   const cl = checklist();
-  const items = cl.items.filter(i => i.status === 'required' || i.status === 'auto_exempt');
+  const items = cl.items;                                  // 全部 50 項都列出，免檢附的顯示灰色
   const todoItems = items.filter(i => i.status === 'required');
   const done = todoItems.filter(i => itemStatus(i) === 'done').length;
-  const score = items.reduce((s, i) => s + i.tracks.reduce((x, t) => x + trackScore(i.code, t), 0)
-                                        + (i.status === 'auto_exempt' && !i.tracks.length ? i.points : 0), 0)
-              + (state.formFile ? cl.formPoints : 0);
-  return { cl, items, todoItems, done, score };
+  const fails = todoItems.filter(i => i.tracks.some(t => trackFail(i.code, t))).length;
+  return { cl, items, todoItems, done, fails };
 }
 
 // ---------- 小工具 ----------
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fmt = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
-const DOT = { done: '●', partial: '◐', todo: '○', auto: '◎' };
+const DOT = { done: '●', partial: '◐', todo: '○', auto: '◎', na: '—' };
 const TAG = { done: '<span class="tag done">● 完成</span>', partial: '<span class="tag partial">◐ 未完成</span>',
-              todo: '<span class="tag todo">○ 未填</span>', auto: '<span class="tag auto">◎ 自動免檢附</span>' };
+              todo: '<span class="tag todo">○ 未填</span>', auto: '<span class="tag auto">◎ 自動免檢附</span>',
+              na: '<span class="tag na">— 免檢附／不適用</span>' };
 function toast(msg) {
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   document.body.append(d); setTimeout(() => d.remove(), 2200);
@@ -113,7 +111,7 @@ function renderChrome(route) {
   const { todoItems, done } = summary();
   const steps = [
     ['home', '首頁', false],
-    ['profile', '基本資料與班型', state.profileSaved],
+    ['profile', '基本資料（班型確認）', state.profileSaved],
     ['fill', `逐項填寫（${done}/${todoItems.length}）`, todoItems.length > 0 && done === todoItems.length],
     ['submit', '自評表與送出', state.submitted],
   ];
@@ -128,9 +126,8 @@ function lockedBanner() {
 
 // ---------- 首頁 ----------
 function renderHome() {
-  const { cl, todoItems, done, score } = summary();
+  const { cl, todoItems, done, fails } = summary();
   const pct = todoItems.length ? Math.round(done / todoItems.length * 100) : 0;
-  const pass = score >= rules.pass_score;
   const next = todoItems.find(i => itemStatus(i) !== 'done');
   $app.innerHTML = `
     ${lockedBanner()}
@@ -142,16 +139,16 @@ function renderHome() {
     <div class="stats">
       <div class="stat"><div class="label">應填效標完成度</div><div class="value">${done} / ${todoItems.length}</div>
         <div class="bar"><div style="width:${pct}%"></div></div></div>
-      <div class="stat"><div class="label">系統自動免檢附</div><div class="value">${cl.counts.auto_exempt} 項</div>
-        <div class="small muted">依貴校班型判定，不用處理，自動給分</div></div>
-      <div class="stat"><div class="label">自評總分試算（滿分 ${fmt(cl.maxScore)}）</div>
-        <div class="value" style="color:${pass ? 'var(--ok)' : 'var(--warn)'}">${fmt(score)} 分</div>
-        <div class="small muted">${rules.pass_score} 分以上通過｜未完成的題目先算 0 分</div></div>
+      <div class="stat"><div class="label">依班型免檢附／不適用</div><div class="value">${cl.counts.exempt} 項</div>
+        <div class="small muted">灰色顯示，不用處理</div></div>
+      <div class="stat"><div class="label">自評「不符合」</div>
+        <div class="value" style="color:${fails ? 'var(--bad)' : 'var(--ok)'}">${fails} 項</div>
+        <div class="small muted">應評效標全部「符合」才通過</div></div>
     </div>
     <div class="card" style="margin-top:18px">
       <h2>要做的事</h2>
       <div class="task-list">
-        ${todoRow(1, state.profileSaved, '填寫基本資料與班型', '系統會依班型自動決定貴校要填哪些效標。', '#profile', state.profileSaved ? '查看／修改' : '開始填寫')}
+        ${todoRow(1, state.profileSaved, '確認班型、填寫基本資料', '班型由教育處設定，請確認是否正確；系統依班型決定貴校要填哪些效標。', '#profile', state.profileSaved ? '查看／修改' : '開始')}
         ${todoRow(2, todoItems.length && done === todoItems.length, `逐項填寫效標（已完成 ${done}／${todoItems.length} 項）`,
                   '每一項：上傳佐證 PDF（或勾免檢附），再選自評結果。', next ? `#fill/${next.code}` : '#fill', next ? (done ? '接著填下一項' : '開始填寫') : '查看')}
         ${todoRow(3, state.submitted, '列印自評表核章、掃描上傳，然後送出', '全部完成後，按「一鍵列印」印出官方格式的自評表，核章後掃描成 PDF 上傳並送出。', '#submit', state.submitted ? '查看' : '前往')}
@@ -160,7 +157,7 @@ function renderHome() {
     <h2 style="margin-top:8px">各大項填寫進度 <span class="small muted">（點卡片可直接去填那一項）</span></h2>
     ${critGrid(summary().items, it => {
       const st = itemStatus(it);
-      return { st, href: `#fill/${it.code}`, sub: { done: '✓ 已完成', partial: '◐ 還沒填完', todo: '○ 還沒開始', auto: '◎ 自動免檢附' }[st] };
+      return { st, href: `#fill/${it.code}`, sub: { done: '✓ 已完成', partial: '◐ 還沒填完', todo: '○ 還沒開始', na: '— 免檢附／不適用' }[st] };
     })}`;
 }
 const todoRow = (n, ok, title, desc, href, btn) => `
@@ -168,51 +165,32 @@ const todoRow = (n, ok, title, desc, href, btn) => `
     <div class="body"><strong>${title}</strong><div class="small muted">${desc}</div></div>
     <a class="btn ${ok ? '' : 'primary'}" href="${href}">${btn}</a></div>`;
 
-// ---------- 基本資料 ----------
+// ---------- 基本資料（班型由承辦設定，學校只確認） ----------
 function renderProfile() {
-  const p = state.profile, L = lockAttr();
-  const num = (id, label, val) => `<label class="field"><span>${label}</span><input type="number" min="0" id="${id}" value="${val || 0}" ${L}></label>`;
+  const p = state.profile, d = p.disability || {}, g = p.gifted || {}, L = lockAttr();
+  const row = (label, v, unit = '班') => `<tr><th style="width:55%">${label}</th><td>${v ? `<strong>${v}</strong> ${unit}` : '<span class="muted">無</span>'}</td></tr>`;
   $app.innerHTML = `
     ${lockedBanner()}
     <div class="card">
-      <h1>① 基本資料與班型</h1>
-      <p class="muted">請依貴校<strong>受評學年度</strong>實際設置情形填寫。班數填 0 表示沒有這種班。改完後，右邊會即時顯示貴校要填幾項。</p>
+      <h1>① 確認班型、填寫基本資料</h1>
+      <p class="muted">貴校的學制與班型由<strong>教育處依核定班級設定</strong>，學校不用填。系統依班型決定貴校要填哪些效標，
+      其他效標會顯示為灰色的「免檢附／不適用」。<strong>如果班型不對，請聯絡承辦學校修改</strong>，不要自行勾免檢附。</p>
     </div>
     <div class="form-grid">
       <div class="card">
-        <h2>學制</h2>
-        <label class="check"><input type="checkbox" id="lv_e" ${p.levels.elementary ? 'checked' : ''} ${L}> 國小部</label>
-        <label class="check"><input type="checkbox" id="lv_j" ${p.levels.junior ? 'checked' : ''} ${L}> 國中部</label>
-        <p class="hint">國中小學校請兩個都勾。</p>
-        <h2 style="margin-top:16px">學生人數</h2>
-        ${num('n_dis', '身心障礙學生人數', p.disabled_students)}
-        ${num('n_twice', '雙重特殊需求學生人數', p.twice_exceptional)}
-      </div>
-      <div class="card">
-        <h2>身心障礙類（班數）</h2>
-        ${num('d_sc', '集中式特教班', p.disability.self_contained)}
-        ${num('d_rs', '分散式資源班', p.disability.resource)}
-        ${num('d_it', '巡迴輔導班', p.disability.itinerant)}
-        <h2 style="margin-top:16px">資賦優異類（班數）</h2>
-        ${num('g_rs', '分散式資源班', p.gifted.resource)}
-        ${num('g_it', '巡迴輔導班', p.gifted.itinerant)}
+        <h2>教育處設定的班型 <span class="small muted">（唯讀）</span></h2>
+        <table class="sum">
+          ${row('學制', [p.levels?.elementary && '國小部', p.levels?.junior && '國中部'].filter(Boolean).join('、'), '')}
+          ${row('身心障礙類：集中式特教班', d.self_contained)}${row('身心障礙類：分散式資源班', d.resource)}${row('身心障礙類：巡迴輔導班', d.itinerant)}
+          ${row('資賦優異類：分散式資源班', g.resource)}${row('資賦優異類：巡迴輔導班', g.itinerant)}
+          ${row('身心障礙學生', p.disabled_students, '人')}${row('雙重特殊需求學生', p.twice_exceptional, '人')}
+        </table>
       </div>
       <div class="card" id="profileResult"></div>
     </div>
     <div class="card" id="formInfo"></div>
-    <div class="btn-row"><button class="btn primary big" data-act="saveProfile" ${L}>儲存，下一步：逐項填寫 →</button></div>`;
-  const read = () => {
-    const n = id => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
-    state.profile = {
-      levels: { elementary: document.getElementById('lv_e').checked, junior: document.getElementById('lv_j').checked },
-      disability: { self_contained: n('d_sc'), resource: n('d_rs'), itinerant: n('d_it') },
-      gifted: { resource: n('g_rs'), itinerant: n('g_it') },
-      disabled_students: n('n_dis'), twice_exceptional: n('n_twice'),
-    };
-    save(); showProfileResult();
-    showFormInfo();   // 班型或身障生人數變了，自評表資料區跟著更新
-  };
-  $app.querySelectorAll('.form-grid input').forEach(el => el.addEventListener('input', read));
+    <div class="btn-row"><button class="btn primary big" data-act="saveProfile" ${L}>班型正確，下一步：逐項填寫 →</button>
+      <span class="hint">班型不對請先聯絡承辦學校，不要按這個按鈕。</span></div>`;
   showProfileResult();
   showFormInfo();
 }
@@ -271,22 +249,21 @@ function showFormInfo() {
 }
 function showProfileResult() {
   const cl = checklist();
-  const autos = cl.items.filter(i => i.status === 'auto_exempt');
+  const na = cl.items.filter(isNA);
   document.getElementById('profileResult').innerHTML = `
     <h2>貴校的填報範圍</h2>
     <p>系統判定為：<strong>${esc(cl.profileLabel)}</strong></p>
     <p style="font-size:1.3rem">要填 <strong>${cl.counts.required}</strong> 項效標</p>
-    ${cl.counts.optional ? `<p class="small muted">另有 ${cl.counts.optional} 項可自主上傳（不計分）。</p>` : ''}
-    <p class="small">自動免檢附 ${autos.length} 項：</p>
-    <ul class="small muted" style="margin-top:0">${autos.map(i => `<li>${i.code}：${esc(i.reason)}</li>`).join('') || '<li>無</li>'}</ul>
-    ${!state.profile.levels.elementary && !state.profile.levels.junior ? '<p class="err">請至少勾選一個學制。</p>' : ''}`;
+    <p class="small">免檢附／不適用 ${na.length} 項（灰色，不用處理）：</p>
+    <details><summary class="small" style="cursor:pointer;min-height:44px">點開看是哪些、為什麼</summary>
+    <ul class="small muted" style="margin-top:0">${na.map(i => `<li>${i.code}：${esc(i.reason)}</li>`).join('') || '<li>無</li>'}</ul></details>`;
 }
 
 // ---------- 逐項填寫 ----------
 function renderFill(code) {
   const { cl, items } = summary();
   const list = items;
-  if (!code || !list.find(i => i.code === code)) code = (list.find(i => i.status === 'required' && itemStatus(i) !== 'done') || list[0]).code;
+  if (!code || !list.find(i => i.code === code)) code = (list.find(i => i.status === 'required' && itemStatus(i) !== 'done') || list.find(i => i.status === 'required') || list[0]).code;
   const idx = list.findIndex(i => i.code === code);
   const item = list[idx];
   $app.innerHTML = `${lockedBanner()}
@@ -300,16 +277,16 @@ function renderFill(code) {
 
 let tocFilter = false;
 function renderToc(code, list) {
-  const shown = tocFilter ? list.filter(i => i.code === code || !['done', 'auto'].includes(itemStatus(i))) : list;
+  const shown = tocFilter ? list.filter(i => i.code === code || !['done', 'auto', 'na'].includes(itemStatus(i))) : list;
   let html = `<div class="toc-head"><strong>效標目錄</strong>
-    <div class="small muted">● 完成　◐ 未完成　○ 未填　◎ 自動免檢附</div>
+    <div class="small muted">● 完成　◐ 未完成　○ 未填　— 免檢附（灰色）</div>
     <label class="check small" style="min-height:44px"><input type="checkbox" id="tocFilter" ${tocFilter ? 'checked' : ''}> 只顯示還沒完成的</label></div>`;
   let lastA, lastI;
   for (const it of shown) {
     const a = AREA_OF[it.code], i = IND_OF[it.code], st = itemStatus(it);
     if (a !== lastA) { html += `<div class="area">${a.code}、${esc(a.name)}</div>`; lastA = a; }
     if (i !== lastI) { html += `<div class="ind">指標 ${i.code}</div>`; lastI = i; }
-    html += `<button class="item ${it.code === code ? 'current' : ''}" data-go="${it.code}">
+    html += `<button class="item ${it.code === code ? 'current' : ''} ${st === 'na' ? 'na' : ''}" data-go="${it.code}">
       <span class="dot ${st}">${DOT[st]}</span><span class="code">${it.code}</span><span class="snip">${esc(CRIT[it.code].text)}</span></button>`;
   }
   const toc = document.getElementById('toc');
@@ -326,9 +303,10 @@ function renderToc(code, list) {
 function renderPanel(item, prev, next, cl) {
   const c = CRIT[item.code], r = RULE[item.code], i = IND_OF[item.code];
   const st = itemStatus(item);
-  const tracksHtml = item.tracks.length
-    ? item.tracks.map(t => trackHtml(item, t)).join('')
-    : `<div class="track auto"><strong>◎ 系統已自動判定「免檢附／不適用」</strong>：${esc(item.reason)}。<br>本項不用上傳、不用自評，自動計 ${fmt(item.points)} 分。</div>`;
+  const tracksHtml = isNA(item)
+    ? `<div class="track na"><strong>— 依貴校班型：免檢附／不適用</strong><br>${esc(item.reason)}。<br>本項不用上傳、不用自評，委員也不會判定。
+       <div class="small" style="margin-top:6px">如果貴校其實有這個班型或個案，請聯絡承辦學校修改班型設定。</div></div>`
+    : item.tracks.map(t => trackHtml(item, t)).join('');
   document.getElementById('panel').innerHTML = `
     <div class="card">
       <div class="crit-head">
@@ -337,7 +315,7 @@ function renderPanel(item, prev, next, cl) {
           <div class="small muted">指標 ${i.code}　${esc(i.text)}</div>
           <div class="crit-text">${esc(c.text)}</div>
         </div>
-        <div style="text-align:right">${TAG[st]}<div class="small muted" style="margin-top:4px">本項配分 ${fmt(item.points)} 分</div></div>
+        <div style="text-align:right">${TAG[st]}</div>
       </div>
       <div class="small muted" style="margin:8px 0">${esc(r.type_label)}${r.evidence_source === 'authority' ? '　★佐證由主管機關提供' : ''}</div>
       <div class="evidence"><strong>📋 需要準備的佐證資料（檢核資料）</strong>
@@ -357,11 +335,10 @@ function trackHtml(item, t) {
   const code = item.code, L = lockAttr();
   const showTitle = t.track !== 'shared' || item.tracks.length > 1;
   const title = `<div class="track-title"><h3>${TRACK_LABEL[t.track]}</h3>
-      ${item.tracks.length > 1 ? `<span class="small muted">占 ${fmt(t.points)} 分</span>` : ''}
       <span data-tstatus="${t.track}"></span></div>`;
   if (t.status === 'auto_exempt') {
-    return `<div class="track auto">${showTitle ? title : ''}
-      ◎ 系統已自動判定「免檢附／不適用」：${esc(t.reason)}。自動計 ${fmt(t.points)} 分，這一欄不用填。</div>`;
+    return `<div class="track na">${showTitle ? title : ''}
+      — 依貴校班型：免檢附／不適用（${esc(t.reason)}），這一欄不用填。</div>`;
   }
   const a = ans(code, t.track), auth = RULE[code].evidence_source === 'authority';
   const name = `${code}-${t.track}`;
@@ -376,14 +353,14 @@ function trackHtml(item, t) {
       ${radio('mode', 'upload', auth ? '本校自行上傳 PDF' : '我要上傳佐證 PDF')}
       ${radio('mode', 'exempt', '免檢附／不適用')}
     </div>
-    ${!a.mode ? `<p class="hint">請先選一種：有佐證資料就選「上傳」，沒有這項業務或無個案就選「免檢附／不適用」。</p>` : ''}
+    ${!a.mode ? `<p class="hint">請先選一種：有佐證資料就選「上傳」；本學年度確實無個案才選「免檢附／不適用」，並寫理由。</p>` : ''}
     ${a.mode === 'authority' ? `<p class="hint">這一題的佐證由教育處（主管機關）提供，學校不用上傳檔案，只要在下面選自評結果。</p>` : ''}
     ${a.mode === 'upload' ? uploadHtml(code, t.track, a) : ''}
     ${a.mode === 'exempt' ? `<div style="margin-top:10px"><label class="hint">請寫免檢附的理由（必填）${hint ? `，例如：${esc(hint)}` : ''}</label>
         <textarea data-field="reason" data-track="${t.track}" placeholder="例如：本學年度無此類個案" ${L}>${esc(a.reason)}</textarea></div>` : ''}
     <div class="q"><span class="num">2</span>學校自評結果</div>
     ${a.mode === 'exempt' ? `<div class="choices"><label class="choice"><input type="radio" checked disabled><span>不適用</span></label></div>
-      <p class="hint">已選「免檢附／不適用」，自評結果自動為「不適用」，這一題照配分計分。</p>`
+      <p class="hint">已選「免檢附／不適用」，自評結果自動為「不適用」。</p>`
     : `<div class="choices">${radio('self', 'pass', '符合', 'pass')}${radio('self', 'fail', '不符合', 'fail')}${radio('self', 'na', '不適用')}</div>`}
     <div class="q"><span class="num">3</span>自評補充說明 <span class="hint">（選填）</span></div>
     <textarea data-field="note" data-track="${t.track}" placeholder="可簡短說明辦理情形，讓委員更容易看懂佐證" ${L}>${esc(a.note)}</textarea>
@@ -471,20 +448,20 @@ function bindPanel(item) {
 
 // ---------- 總表與送出 ----------
 function renderSubmit() {
-  const { cl, items, todoItems, done, score } = summary();
+  const { cl, items, todoItems, done, fails } = summary();
   const undone = todoItems.filter(i => itemStatus(i) !== 'done');
   const canSubmit = !undone.length && state.formFile && state.profileSaved && state.committeeOk && !state.submitted;
   const grid = critGrid(items, it => {
     const st = itemStatus(it);
+    if (st === 'na') return { st, href: `#fill/${it.code}`, sub: '— 免檢附／不適用' };
     const selfs = it.tracks.map(t => {
       const pre = it.tracks.length > 1 ? (t.track === 'gifted' ? '資優：' : '身障：') : '';
       if (t.status === 'auto_exempt') return pre + '免檢附';
       const x = peek(it.code, t.track);
       return pre + (x?.self ? (x.self === 'fail' ? `<span class="err">${SELF[x.self]}</span>` : SELF[x.self]) : '未自評');
-    }).join('｜') || '免檢附';
-    const sc = it.tracks.length ? it.tracks.reduce((s, t) => s + trackScore(it.code, t), 0) : it.points;
-    const fail = it.tracks.some(t => peek(it.code, t.track)?.self === 'fail');
-    return { st: fail && st === 'done' ? 'fail' : st, href: `#fill/${it.code}`, sub: `${selfs}　<strong>${fmt(sc)} / ${fmt(it.points)} 分</strong>` };
+    }).join('｜');
+    const fail = it.tracks.some(t => trackFail(it.code, t));
+    return { st: fail && st === 'done' ? 'fail' : st, href: `#fill/${it.code}`, sub: selfs };
   });
   const L = lockAttr();
   $app.innerHTML = `
@@ -495,16 +472,16 @@ function renderSubmit() {
     </div>
     <div class="stats">
       <div class="stat"><div class="label">應填效標</div><div class="value">${done} / ${todoItems.length}</div></div>
-      <div class="stat"><div class="label">自評總分試算</div><div class="value">${fmt(score)} / ${fmt(cl.maxScore)}</div>
-        <div class="small muted">${rules.pass_score} 分以上通過</div></div>
+      <div class="stat"><div class="label">自評「不符合」</div><div class="value" style="color:${fails ? 'var(--bad)' : 'var(--ok)'}">${fails} 項</div>
+        <div class="small muted">應評效標全部「符合」才通過</div></div>
     </div>
     <div class="card" style="margin-top:18px">
       <h2>送出前檢查</h2>
       <ul style="font-size:1.05rem">
-        <li>${state.profileSaved ? '✅' : '⬜'} 基本資料與班型已儲存 ${state.profileSaved ? '' : '<a href="#profile">（去填）</a>'}</li>
+        <li>${state.profileSaved ? '✅' : '⬜'} 已確認班型、基本資料已儲存 ${state.profileSaved ? '' : '<a href="#profile">（去確認）</a>'}</li>
         <li>${undone.length ? '⬜' : '✅'} 應填效標全部完成
           ${undone.length ? `<div class="small">還沒完成：${undone.map(i => `<a href="#fill/${i.code}">${i.code}</a>`).join('、')}</div>` : ''}</li>
-        <li>${state.formFile ? '✅' : '⬜'} 已上傳簽核後的自評表（${cl.formPoints} 分）</li>
+        <li>${state.formFile ? '✅' : '⬜'} 已上傳簽核後的自評表（必交）</li>
         <li><label class="check" style="min-height:44px"><input type="checkbox" data-act="committee" ${state.committeeOk ? 'checked' : ''} ${L}>
           <span>上傳資料已提經<strong>校內特殊教育推行委員會</strong>審查（有分班、分校者已併同辦理）<span class="small muted">　依實施計畫伍、三</span></span></label></li>
       </ul>
@@ -525,7 +502,7 @@ function renderSubmit() {
     </div>
     <h2 style="margin-top:8px">自評結果總表 <span class="small muted">（點卡片可回去修改那一項）</span></h2>
     <div class="legend"><span><i style="background:var(--ok)"></i>完成</span><span><i style="background:var(--bad)"></i>自評不符合</span>
-      <span><i style="background:#e59a2f"></i>還沒填完</span><span><i style="background:#c3ccd6"></i>還沒開始</span><span><i style="background:var(--auto)"></i>自動免檢附</span></div>
+      <span><i style="background:#e59a2f"></i>還沒填完</span><span><i style="background:#c3ccd6"></i>還沒開始</span><span><i style="background:#e3e6ea;border:1px dashed #9aa3ad"></i>免檢附／不適用（灰色）</span></div>
     ${grid}`;
   document.getElementById('formFile')?.addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -538,10 +515,9 @@ function renderSubmit() {
 const BOX = on => on ? '☑' : '☐';
 const RAD = on => on ? '●' : '○';
 function renderPrint(auto) {
-  const { cl, items, todoItems, done, score } = summary();
+  const { cl, items, todoItems, done, fails } = summary();
   const p = state.profile, d = p.disability, g = p.gifted, fi = state.formInfo, rows = activeRows();
   const draft = todoItems.length !== done || !state.profileSaved;
-  const special = cl.profileKey !== 'no_special_class';
   const v = x => (x === '' || x == null) ? '　　' : x;
   const r = k => fi.rows[k] || {};
   const stu = k => `前一學年度：${v(r(k).prev)} 人<br>受評學年度：${v(curStudents(k))} 人`;
@@ -550,18 +526,16 @@ function renderPrint(auto) {
 
   // 參、明細：印出全部效標（高中專屬 3-5 除外）
   const all = cl.items.filter(i => RULE[i.code].type !== 'senior_vocational');
-  // 總表統計：已上傳佐證 vs 免檢附／不適用（含非本校班型、無個案、主管機關提供）
-  // 設特教班型（含單設資優班）依附件2 以 47 項統計，非本校班型的題目算「免檢附／不適用」
-  const counted = special ? all : items;
-  let nUp = 0, nEx = 0;
-  for (const it of counted) {
+  // 總表統計（不計分，2026-12-10）：應評效標的上傳／免檢附件數，以及自評符合／不符合
+  let nUp = 0, nEx = 0, nPass = 0;
+  for (const it of all) {
+    if (isNA(it)) { nEx++; continue; }
     const ts = it.tracks.filter(t => t.status !== 'auto_exempt');
-    if (it.status === 'auto_exempt' || !ts.length) { nEx++; continue; }
     if (itemStatus(it) !== 'done') continue;
     if (ts.some(t => peek(it.code, t.track)?.mode === 'upload')) nUp++; else nEx++;
+    if (!ts.some(t => trackFail(it.code, t))) nPass++;
   }
-  const total = score + (state.formFile ? 0 : cl.formPoints); // 本表核章上傳後即得自評表分數
-  const pass = total >= rules.pass_score;
+  const pass = !draft && fails === 0;
 
   let detail = '', lastA, lastI;
   for (const it of all) {
@@ -571,8 +545,7 @@ function renderPrint(auto) {
     if (ix !== lastI) { detail += `<tr><td colspan="3" class="ind">【評鑑指標】${ix.code} ${esc(ix.text)}</td></tr>`; lastI = ix; }
     detail += `<tr><td><strong>${it.code}</strong> ${esc(c.text)}<div class="sm">【${esc(ru.type_label)}】</div></td>
       <td>${c.evidence.map(e => `<div>□ ${esc(e)}</div>`).join('')}${(c.evidence_notes || []).map(e => `<div>${esc(e)}</div>`).join('')}
-        <div class="sm">${esc(c.scoring_note || '')}</div>
-        <div class="sm">本校配分：${it.status === 'excluded' ? '不列入（非本校班型）' : fmt(it.points || 0) + ' 分'}</div></td>
+        ${isNA(it) ? '<div class="sm">本校：免檢附／不適用</div>' : ''}</td>
       <td>${printTracks(it, ru)}</td></tr>`;
   }
   detail += '</tbody></table>';
@@ -604,21 +577,17 @@ function renderPrint(auto) {
           <td>${rows.includes('gifted') ? stu('gifted') : ''}</td><td>${rows.includes('gifted') ? tch('gifted', '資優') : ''}</td></tr>
         <tr><td>${BOX(rows.includes('none'))} 未設特殊教育班（僅普通班接受巡迴輔導或實施特教方案）</td><td>${rows.includes('none') ? stu('none') : ''}</td><td></td></tr>
       </table>
-      <p class="sm">系統依班型判定：${esc(cl.profileLabel)}｜應填效標 ${cl.counts.required} 項、系統自動免檢附 ${cl.counts.auto_exempt} 項。</p>
+      <p class="sm">班型由教育處設定，系統判定：${esc(cl.profileLabel)}｜應評效標 ${cl.counts.required} 項、免檢附／不適用 ${all.length - cl.counts.required} 項。</p>
 
       <h3>貳、自評結果總表</h3>
       <table class="pt"><tr><td>
-        ${special ? `${BOX(true)} 本校為「設有特殊教育班型」學校，${counted.length} 項參考效標自評統計：<br>
-          1. 本校適用且已完成上傳佐證資料：計 <u>&nbsp;${nUp}&nbsp;</u> 項參考效標<br>
-          2. 免檢附／不適用（含非本校班型、無個案及主管機關提供佐證資料）：計 <u>&nbsp;${nEx}&nbsp;</u> 項參考效標<br>
-          3. 上傳本自評表（${cl.formPoints} 分）：${BOX(true)} 已完成（本表核章後上傳）`
-        : `${BOX(true)} 本校為「未設特殊教育班」學校，自評統計：<br>
-          1. 本校適用且已完成上傳佐證資料：計 <u>&nbsp;${nUp}&nbsp;</u> 項參考效標<br>
-          2. 免檢附／不適用（含主管機關提供佐證資料）：計 <u>&nbsp;${nEx}&nbsp;</u> 項參考效標<br>
-          3. 上傳本自評表（${cl.formPoints} 分）：${BOX(true)} 已完成（本表核章後上傳）`}<br>
-        ★ ${special ? '全校合併自評總分' : '全校自評總分'}：<u>&nbsp;${fmt(total)}&nbsp;</u> 分（滿分 ${fmt(cl.maxScore)} 分，${rules.pass_score} 分通過）<br>
-        ★ 自評整體結果：${RAD(pass)} 通過　　${RAD(!pass)} 未通過
-        ${draft ? `<br><span class="sm">（草稿：尚有 ${todoItems.length - done} 項未填完，未完成項目先以 0 分計）</span>` : ''}
+        ${BOX(true)} 本校為「${esc(cl.profileLabel)}」學校，${all.length} 項參考效標自評統計：<br>
+        1. 本校應評效標：計 <u>&nbsp;${cl.counts.required}&nbsp;</u> 項（其中已上傳佐證 <u>&nbsp;${nUp}&nbsp;</u> 項）<br>
+        2. 免檢附／不適用（含非本校班型、無個案及主管機關提供佐證資料）：計 <u>&nbsp;${nEx}&nbsp;</u> 項參考效標<br>
+        3. 應評效標自評結果：符合 <u>&nbsp;${nPass}&nbsp;</u> 項、不符合 <u>&nbsp;${fails}&nbsp;</u> 項<br>
+        4. 上傳本自評表：${BOX(true)} 已完成（本表核章後上傳）<br>
+        ★ 自評整體結果：${RAD(pass)} 通過　　${RAD(!pass && !draft)} 未通過　<span class="sm">（應評效標全部「符合」才通過）</span>
+        ${draft ? `<br><span class="sm">（草稿：尚有 ${todoItems.length - done} 項未填完）</span>` : ''}
       </td></tr></table>
       <table class="sign"><tr><td>特教業務承辦人</td><td>特教業務處室主任</td><td>校長</td></tr>
         <tr><td class="stamp"></td><td class="stamp"></td><td class="stamp"></td></tr></table>
@@ -631,11 +600,10 @@ function renderPrint(auto) {
 function printTracks(it, ru) {
   const heads = (CRIT[it.code].self_eval_form.match(/【[^】]*】/g) || []).filter(h => !/自評結果|補充說明/.test(h));
   const headOf = t => `<div class="tk">${esc(ru.type === 'dual' ? heads[t.track === 'gifted' ? 1 : 0] || '' : heads[0] || '')}</div>`;
-  if (it.status === 'optional') return `${BOX(false)} 已上傳　${BOX(true)} 免檢附／不適用<div class="sm">（未設特教班之非核心效標，本校未自主上傳）</div>`;
-  if (!it.tracks.length) return `${BOX(false)} 已上傳　${BOX(true)} 免檢附／不適用<div class="sm">系統依班型判定：${esc(it.reason || (it.status === 'excluded' ? '非本校設置班型，免檢附' : '本校無此班型'))}</div>`;
+  if (isNA(it)) return `${BOX(false)} 已上傳　${BOX(true)} 免檢附／不適用<div class="sm">依班型判定：${esc(it.reason)}</div>`;
   return it.tracks.map(t => {
     const head = headOf(t);
-    if (t.status === 'auto_exempt') return `${head}${BOX(false)} 已上傳　${BOX(true)} 免檢附／不適用<div class="sm">系統依班型判定：${esc(t.reason)}</div>`;
+    if (t.status === 'auto_exempt') return `${head}${BOX(false)} 已上傳　${BOX(true)} 免檢附／不適用<div class="sm">依班型判定：${esc(t.reason)}</div>`;
     const a = peek(it.code, t.track);
     if (!a || !a.mode) return `${head}<span class="miss">（尚未填寫）</span>`;
     const src = ru.evidence_source === 'authority'

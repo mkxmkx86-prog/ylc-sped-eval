@@ -1,13 +1,13 @@
-// 委員端審閱樣板。判定只有「符合／不符合／不適用」，分數由系統依 rules.json 配分自動計算。
+// 委員端審閱樣板。判定只有「符合／不符合／不適用」；不計分，本校適用效標全部符合才通過（2026-12-10 採幼兒園基礎評鑑模式）。
 // 委員分工（2026-12-03 縣府承辦說明）：同組 4 位委員，每人負責一個評鑑大項；同校其他大項可看不可改；
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
-import { loadData, loadDB, saveDB, checklistOf, scoredItems, schoolProgress, selfScore, reviewProgress,
+import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612100452';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110040';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612100452';
-import { previewInto, openPreview } from '../src/file-preview.js?v=202612100452';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612100452';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110040';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612110040';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110040';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -91,8 +91,8 @@ function renderList() {
             <div class="bar blue"><div style="width:${mp.total ? mp.judged / mp.total * 100 : 0}%"></div></div>
             <div class="meta">全校四大項：已判定 ${rp.judged} / ${rp.total} 項${rp.fails ? `｜<span class="err">不符合 ${rp.fails} 項</span>` : ''}</div></div>
           <div class="scores">
-            <div><div class="label">學校自評分</div><div class="v">${fmt(selfScore(rules, db, sid))}</div></div>
-            <div><div class="label">委員評定分</div><div class="v">${rp.judged ? fmt(rp.score) : '—'}</div></div>
+            <div><div class="label">學校自評不符合</div><div class="v">${selfFails(rules, db, sid)} 項</div></div>
+            <div><div class="label">委員判定不符合</div><div class="v">${rp.judged ? rp.fails + ' 項' : '—'}</div></div>
           </div>
           <div class="meta">學校${sub.submitted ? '✅ 已送出' : '⏳ 未送出'}（填報 ${sp.done}/${sp.total} 項）</div>
           <div class="foot"><a class="btn primary" href="#review/${sid}">${fin ? '查看判定' : mp.judged ? '繼續審閱' : '開始審閱'}</a><a class="btn" href="#school/${sid}">總覽與大項意見</a></div>
@@ -106,16 +106,16 @@ function renderList() {
 // ---------- 逐項審閱 ----------
 let currentFile = null, curFiles = [];
 function itemReviewStatus(sid, it) {
-  if (it.status === 'auto_exempt') return 'auto';
+  if (it.status !== 'required') return 'na';
   const js = it.tracks.filter(t => t.status !== 'auto_exempt').map(t => judgment(db, sid, it.code, t.track)?.result);
   if (js.every(Boolean)) return js.includes('fail') ? 'fail' : 'done';
   return js.some(Boolean) ? 'partial' : 'todo';
 }
-const DOT = { done: '●', partial: '◐', todo: '○', auto: '◎', fail: '✕' };
+const DOT = { done: '●', partial: '◐', todo: '○', na: '—', fail: '✕' };
 
 function renderReview(sid, code) {
   if (!myAreas(sid).length) { location.hash = '#list'; return; }
-  const cl = checklistOf(rules, db, sid), items = scoredItems(cl);
+  const cl = checklistOf(rules, db, sid), items = activeItems(cl);
   const mine = items.filter(i => myAreas(sid).includes(areaOfCode(i.code)));
   if (!code || !items.find(i => i.code === code)) code = (mine.find(i => ['todo', 'partial'].includes(itemReviewStatus(sid, i))) || mine[0] || items[0]).code;
   const idx = items.findIndex(i => i.code === code), it = items[idx];
@@ -133,13 +133,14 @@ function renderScorebar(sid) {
     <div><strong style="font-size:1.15rem">${esc(s.name)}</strong>${areaTag(sid)}${isFinal(db, sid) ? '<span class="tag done" style="margin-left:6px">已定案</span>' : ''}<div class="small muted">${classSummary(s.profile)}</div></div>
     <div class="kv"><div class="small muted">我的大項已判定</div><div class="big">${mp.judged} / ${mp.total}</div></div>
     <div class="kv"><div class="small muted">全校已判定</div><div class="big">${rp.judged} / ${rp.total}</div></div>
-    <div class="kv"><div class="small muted">委員評定分（試算）</div><div class="big" style="color:${rp.pass ? 'var(--ok)' : 'var(--warn)'}">${fmt(rp.score)} / ${fmt(rp.max)}</div></div>
-    <div class="small muted">${rules.pass_score} 分以上通過｜尚未判定的題目先算 0 分｜不符合 ${rp.fails} 項</div>
+    <div class="kv"><div class="small muted">全校判定不符合</div><div class="big" style="color:${rp.fails ? 'var(--bad)' : 'inherit'}">${rp.fails} 項</div></div>
+    <div class="kv"><div class="small muted">結果</div><div class="big" style="color:${rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${resultText(rp, isFinal(db, sid))}</div></div>
+    <div class="small muted">本校適用的效標全部「符合」才通過｜依班型免檢附的效標不列出</div>
   </div>`;
 }
 
 function renderToc(sid, items, code) {
-  let html = `<div class="toc-head"><strong>效標目錄</strong><div class="small muted">● 已判定　◐ 部分　○ 未判定　✕ 有不符合　◎ 自動免檢附</div></div>`;
+  let html = `<div class="toc-head"><strong>效標目錄</strong><div class="small muted">● 已判定　◐ 部分　○ 未判定　✕ 有不符合<br>只列本校適用的效標</div></div>`;
   let lastA, lastI;
   for (const it of items) {
     const a = AREA_OF[it.code], i = IND_OF[it.code], st = itemReviewStatus(sid, it);
@@ -163,15 +164,13 @@ function renderPanel(sid, it, prev, next) {
   const c = CRIT[it.code], r = RULE[it.code], i = IND_OF[it.code];
   const sub = db.submissions[sid];
   const allFiles = [];
-  const schoolSide = it.status === 'auto_exempt' || !it.tracks.length
-    ? `<p>◎ 系統依班型自動判定「免檢附／不適用」：${esc(it.reason)}。自動計 ${fmt(it.points)} 分，不需判定。</p>`
-    : it.tracks.map(t => {
-        if (t.status === 'auto_exempt') return `<div class="sch-track"><strong>${TRACK_LABEL[t.track]}</strong>：◎ 自動免檢附（${esc(t.reason)}）</div>`;
+  const schoolSide = it.tracks.map(t => {
+        if (t.status === 'auto_exempt') return `<div class="sch-track"><strong>${TRACK_LABEL[t.track]}</strong>：依班型免檢附／不適用（${esc(t.reason)}），不需判定</div>`;
         const a = sub.answers[it.code]?.[t.track];
         const files = filesOf(sid, it.code, t.track, a);
         files.forEach(f => allFiles.push({ ...f, track: t.track }));
         return `<div class="sch-track">
-          ${it.tracks.length > 1 || t.track !== 'shared' ? `<strong>${TRACK_LABEL[t.track]}</strong>（${fmt(t.points)} 分）` : ''}
+          ${it.tracks.length > 1 || t.track !== 'shared' ? `<strong>${TRACK_LABEL[t.track]}</strong>` : ''}
           ${!a ? '<p class="err">學校尚未填寫</p>' : `
           <div class="kvline"><span class="k">佐證方式</span><span>${MODE[a.mode] || '—'}</span></div>
           ${a.mode === 'exempt' ? `<div class="kvline"><span class="k">免附理由</span><span>${esc(a.reason)}</span></div>` : ''}
@@ -189,7 +188,7 @@ function renderPanel(sid, it, prev, next) {
       <div class="crit-head">
         <div class="code">${it.code}</div>
         <div style="flex:1"><div class="small muted">指標 ${i.code}　${esc(i.text)}</div><div class="crit-text">${esc(c.text)}</div></div>
-        <div class="small muted" style="text-align:right">配分 ${fmt(it.points)} 分<br>${esc(r.type_label)}</div>
+        <div class="small muted" style="text-align:right">${esc(r.type_label)}</div>
       </div>
       <details class="evidence" style="margin-top:10px"><summary style="cursor:pointer;min-height:36px"><strong>📋 檢核資料（學校應提供的佐證）</strong></summary>
         <ul>${c.evidence.map(e => `<li>${esc(e.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ul>${(c.evidence_notes || []).map(e => `<p class="small" style="margin:6px 0 0"><strong>${esc(e)}</strong></p>`).join('')}</details>
@@ -197,7 +196,7 @@ function renderPanel(sid, it, prev, next) {
         <div class="box"><h3>🏫 學校填報</h3>${RANGE ? `<p class="range-line">📅 資料範圍 ${RANGE}，超出範圍的資料不列入評鑑</p>` : ''}${schoolSide}</div>
         <div class="pdf" id="pdf"></div>
       </div>
-      ${it.status === 'auto_exempt' || !it.tracks.length ? '' : judgeHtml(sid, it)}
+      ${judgeHtml(sid, it)}
       <div class="pager">
         ${prev ? `<button class="btn big" data-go="${sid}/${prev.code}">← 上一項 ${prev.code}</button>` : '<span></span>'}
         <span class="saved" id="saved"></span>
@@ -220,7 +219,7 @@ function renderPdf() {
 function judgeHtml(sid, it) {
   const tracks = it.tracks.filter(t => t.status !== 'auto_exempt');
   const area = areaOfCode(it.code), edit = canEdit(sid, it.code);
-  const head = t => tracks.length > 1 || t.track !== 'shared' ? `<div class="q">${TRACK_LABEL[t.track]}（${fmt(t.points)} 分）</div>` : '';
+  const head = t => tracks.length > 1 || t.track !== 'shared' ? `<div class="q">${TRACK_LABEL[t.track]}</div>` : '';
   if (!edit) {
     return `<div class="lock-note"><strong>🔒 ${isFinal(db, sid) ? '本校已定案，不能再修改' : `本項屬第 ${area} 大項，由 ${esc(whoOf(sid, area))} 判定；您可以參考，不能修改`}</strong>
       ${tracks.map(t => { const j = judgment(db, sid, it.code, t.track) || {};
@@ -252,7 +251,7 @@ function bindPanel(sid, it) {
     saveDB(db, db.reviewers[me].name, what);
     document.getElementById('saved').textContent = '✓ 已自動儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
     renderScorebar(sid);
-    renderToc(sid, scoredItems(checklistOf(rules, db, sid)), it.code);
+    renderToc(sid, activeItems(checklistOf(rules, db, sid)), it.code);
     if (full) { const sv = document.getElementById('saved').textContent; renderPanel(sid, it, ...neighbors(sid, it.code)); document.getElementById('saved').textContent = sv; }
   };
   panel.querySelectorAll('.judge input[type=radio]').forEach(el => el.addEventListener('change', () => {
@@ -271,7 +270,7 @@ function bindPanel(sid, it) {
   });
 }
 function neighbors(sid, code) {
-  const items = scoredItems(checklistOf(rules, db, sid)), k = items.findIndex(i => i.code === code);
+  const items = activeItems(checklistOf(rules, db, sid)), k = items.findIndex(i => i.code === code);
   return [items[k - 1], items[k + 1]];
 }
 
@@ -283,8 +282,8 @@ function renderSchool(sid) {
   const fin = isFinal(db, sid);
   crumbs([['#list', '我負責的學校'], [`#school/${sid}`, s.name]]);
   const fails = [];
-  for (const it of scoredItems(cl)) for (const t of it.tracks) {
-    if (t.status === 'auto_exempt' || it.status === 'auto_exempt') continue;
+  for (const it of activeItems(cl)) for (const t of it.tracks) {
+    if (t.status === 'auto_exempt') continue;
     const j = judgment(db, sid, it.code, t.track);
     if (j?.result === 'fail') fails.push({ code: it.code, track: t.track, comment: j.comment });
   }
@@ -298,22 +297,22 @@ function renderSchool(sid) {
       <div class="btn-row"><a class="btn primary big" href="#review/${sid}">${fin ? '查看逐項判定' : myProg(sid).judged ? '繼續逐項審閱' : '開始逐項審閱'} →</a></div>
     </div>
     <div class="stats">
-      <div class="stat"><div class="label">學校自評分</div><div class="value">${fmt(selfScore(rules, db, sid))}</div><div class="small muted">學校${sub.submitted ? '已送出' : '尚未送出'}｜自評表${sub.formFile ? '已上傳' : '未上傳'}</div>
+      <div class="stat"><div class="label">學校自評不符合</div><div class="value">${selfFails(rules, db, sid)} 項</div><div class="small muted">學校${sub.submitted ? '已送出' : '尚未送出'}｜自評表${sub.formFile ? '已上傳' : '未上傳'}</div>
         ${sub.formFile ? '<button class="btn" data-formpv style="margin-top:8px">👁 看學校自評表（核章版）</button>' : ''}</div>
-      <div class="stat"><div class="label">委員評定分${fin ? '' : '（試算）'}</div><div class="value" style="color:${rp.pass ? 'var(--ok)' : 'var(--warn)'}">${fmt(rp.score)}</div><div class="small muted">滿分 ${fmt(rp.max)}｜${rules.pass_score} 分以上通過</div></div>
-      <div class="stat"><div class="label">全校審閱進度</div><div class="value">${rp.judged} / ${rp.total}</div><div class="small muted">不符合 ${rp.fails} 項</div></div>
-      <div class="stat"><div class="label">結果</div><div class="value">${fin ? (rp.pass ? '通過' : '未通過') : '待確認會議'}</div><div class="small muted">${fin ? '已定案' : '由承辦於會後定案'}</div></div>
+      <div class="stat"><div class="label">全校審閱進度</div><div class="value">${rp.judged} / ${rp.total}</div><div class="small muted">本校適用的效標（免檢附的不列入）</div></div>
+      <div class="stat"><div class="label">委員判定不符合</div><div class="value" style="color:${rp.fails ? 'var(--bad)' : 'inherit'}">${rp.fails} 項</div><div class="small muted">有任何一項不符合即未通過</div></div>
+      <div class="stat"><div class="label">結果</div><div class="value">${fin ? (rp.pass ? '通過' : '未通過') : rp.complete ? resultText(rp, false) : '待確認會議'}</div><div class="small muted">${fin ? '已定案' : '由承辦於確認會議後定案'}</div></div>
     </div>
     <h2 style="margin-top:8px">逐項判定一覽 <span class="small muted">（點卡片可直接去看那一項；您只能判定自己負責的大項）</span></h2>
     <div class="legend"><span><i style="background:var(--ok)"></i>符合／不適用</span><span><i style="background:var(--bad)"></i>不符合</span>
-      <span><i style="background:#e59a2f"></i>判定一半</span><span><i style="background:#c3ccd6"></i>還沒判定</span><span><i style="background:var(--auto)"></i>自動免檢附</span></div>
-    ${critGrid(scoredItems(cl), it => {
+      <span><i style="background:#e59a2f"></i>判定一半</span><span><i style="background:#c3ccd6"></i>還沒判定</span><span><i style="background:#e3e6ea;border:1px dashed #9aa3ad"></i>依班型免檢附（灰色）</span></div>
+    ${critGrid(cl.items, it => {
       const st = itemReviewStatus(sid, it);
       const res = it.tracks.filter(t => t.status !== 'auto_exempt').map(t => {
         const r = judgment(db, sid, it.code, t.track)?.result;
         return (it.tracks.length > 1 ? (t.track === 'gifted' ? '資優：' : '身障：') : '') + (r ? RESULT[r] : '未判定');
       }).join('｜');
-      return { st, href: `#review/${sid}/${it.code}`, sub: st === 'auto' ? '自動免檢附' : res, pts: it.points };
+      return { st, href: st === 'na' ? `#school/${sid}` : `#review/${sid}/${it.code}`, sub: st === 'na' ? '— 免檢附／不適用' : res };
     })}
     <div class="card"><h2>判定為「不符合」的效標（四大項）</h2>
       ${fails.length ? `<table class="sum"><thead><tr><th style="width:90px">效標</th><th style="width:150px">類別</th><th style="width:110px">負責委員</th><th>具體意見</th></tr></thead><tbody>

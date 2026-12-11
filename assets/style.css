@@ -207,3 +207,16 @@ table.sum td.num { text-align:right; white-space:nowrap; }
 .range-note { display:flex; gap:10px; align-items:flex-start; margin:12px 0; padding:12px 16px; background:#eef6ff; border:1px solid #b9d6f2; border-radius:10px; font-size:1.05rem; line-height:1.6; }
 .range-note strong { font-size:1.15rem; color:var(--brand); }
 .range-line { margin:0 0 10px; padding:6px 10px; background:#eef6ff; border-radius:8px; font-size:.95rem; }
+
+/* 依班型免檢附／不適用：灰色、鎖定（2026-12-10 承辦會議） */
+.plist { display:grid; gap:6px; }
+.prow { display:grid; grid-template-columns:64px 70px 1fr; gap:10px; align-items:start; padding:8px 12px; border-radius:10px; border:1px solid var(--line); }
+.prow .code { font-weight:700; }
+.prow .st { font-weight:700; font-size:.9rem; }
+.prow.on { background:#fff; } .prow.on .st { color:var(--ok); }
+.prow.off { background:#f1f2f4; color:#7a828c; } .prow.off .st { color:#7a828c; }
+.ccard.na { border-left-color:#c3ccd6; border-style:dashed; background:#f1f2f4; color:#7a828c; } .ccard.na .code { color:#8a929b; }
+.toc button.item.na { color:#9aa3ad; background:#f6f7f8; } .toc button.item.na .code { color:#9aa3ad; }
+.toc .dot.na { color:#b3bac2; }
+.track.na { background:#f1f2f4; border-color:#d5dae0; color:#5f6872; }
+.tag.na { background:#e9ecef; color:#5f6872; }

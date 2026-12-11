@@ -1,37 +1,37 @@
 {
-  "_說明": "評鑑適用與配分規則。程式只讀這份檔案，不要把分數寫死在程式裡。數字取自附件2 自評表 1019 版；標 pending 者待承辦確認（說明書第 11 節）。",
+  "_說明": "評鑑適用與判定規則。程式只讀這份檔案，不要把規則寫死在程式裡。2026-12-10 承辦會議決定：採「雲林縣幼兒園基礎評鑑」模式，不計分數，只判定符合／不符合／不適用；學校班型由承辦在後台設定。",
   "source": "附件2 雲林縣116-119學年度學校特殊教育評鑑自評表 1019.docx",
-  "version": "2026-12-01-draft",
-  "status": "待確認",
-  "pass_score": 70,
-  "full_score": 100,
+  "version": "2026-12-11-pass-fail",
+  "status": "依 2026-12-10 承辦會議決定修改；官方草案（實施計畫拾伍、附件2）的計分文字待縣府配合修正",
+  "result_rule": {
+    "_說明": "參考雲林縣公私立幼兒園基礎暨追蹤評鑑實施計畫：每個效標判定符合／不符合／不適用；本校適用的效標全部「符合」（或「不適用」）才算通過。",
+    "pass": "all_applicable_pass",
+    "follow_up_months": 6,
+    "follow_up_text": "未通過學校應於評鑑結果公布後 6 個月內完成改善；期限屆滿後，就判定「不符合」的效標，依原評鑑指標辦理追蹤評鑑。",
+    "self_eval_form_required": true,
+    "self_eval_form_text": "學校須上傳經承辦人、處室主任、校長核章的自評表，才能送出（不計分）。"
+  },
   "data_range": {
     "_說明": "佐證資料的時間範圍，依實施計畫（修正草案）柒、評鑑範圍：受評學年度前一學年度 8/1 起至送件期限前（受評隔年 1/31）止。日期為民國年。",
-    "116": { "from": "115.8.1", "to": "117.1.31" },
-    "117": { "from": "116.8.1", "to": "118.1.31" },
-    "118": { "from": "117.8.1", "to": "119.1.31" },
-    "119": { "from": "118.8.1", "to": "120.1.31" }
+    "116": {"from": "115.8.1", "to": "117.1.31"},
+    "117": {"from": "116.8.1", "to": "118.1.31"},
+    "118": {"from": "117.8.1", "to": "119.1.31"},
+    "119": {"from": "118.8.1", "to": "120.1.31"}
   },
-  "self_eval_form_points": {
-    "special_class": 5,
-    "gifted_only": 5,
-    "no_special_class": 10
+  "scope": {
+    "_說明": "評鑑對象範圍（2026-12-10 承辦會議）",
+    "private_senior_high": "私立高中不評（正心、維多利亞、福智）",
+    "public_senior_high": "縣立古坑華德福實驗高中只評國中小部；高中專屬題 3-5-1～3-5-3 一律不列入"
   },
-  "settings": {
-    "senior_vocational_counts": {
-      "value": "pending",
-      "options": {
-        "A": "3-5 不計入：國中小直接排除 3-5，47 題＝95 分（目前試算採此方案）",
-        "B": "3-5 計入：其他題配分需調整，總分才會是 95"
-      },
-      "assume_for_preview": "A",
-      "note": "2026-12-01 承辦指示：高中先不處理。系統先只支援國小／國中，3-5 依方案 A 排除；之後若納入高中再決定。"
-    }
-  },
-  "score_profiles": {
+  "profiles": {
     "special_class": "設特教班全校（身障、或身障＋資優）",
     "gifted_only": "單設資優班",
     "no_special_class": "未設特殊教育班"
+  },
+  "profile_exclude_reason": {
+    "special_class": "非本校設置班型，免檢附／不適用",
+    "gifted_only": "本校單設資優班，本題免檢附／不適用",
+    "no_special_class": "本校未設特教班，只評核心 12 項，本題免檢附／不適用"
   },
   "profile_flags": {
     "_說明": "由學校「基本資料與班型」自動推算的條件名稱，auto_exempt / track_conditions 只能用這些名稱（前面加 ! 表示否定）",
@@ -42,8 +42,7 @@
     "no_special_class": "未設特殊教育班",
     "has_disabled_students": "有身心障礙學生（設身障班者視為有）",
     "has_twice_exceptional": "有雙重特殊需求學生",
-    "is_elementary_only": "學制只有國小",
-    "is_senior": "學制含高中"
+    "is_elementary_only": "學制只有國小"
   },
   "track_labels": {
     "shared": "全校",
@@ -51,977 +50,88 @@
     "gifted": "資賦優異類（IGP）"
   },
   "criteria": [
-    {
-      "code": "1-1-1",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 6,
-        "no_special_class": 10
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
+    {"code": "1-1-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-1-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-2-1", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "authority", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "主管機關無資料則免"},
+    {"code": "1-2-2", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無特教生則免附"},
+    {"code": "1-2-3", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無特教生則免附"},
+    {"code": "1-3-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "本校無身心障礙學生"},
+    {"code": "1-3-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "無申訴案件則免附會議紀錄"},
+    {"code": "1-4-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "無個案則免附協商會議紀錄"},
+    {"code": "1-4-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "無個案則免附"},
+    {"code": "1-5-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-5-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-5-3", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-5-4", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "本校無身心障礙學生就讀普通班（例如僅設集中式特教班）"},
+    {"code": "1-6-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "1-6-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-1-1", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-1-2", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-1-3", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-1-4", "type": "disability_or_none", "type_label": "身障類及未設特教班題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無則免附"},
+    {"code": "2-2-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-2-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-2-3", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "2-3-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無特教生則免附", "track_conditions": {"disability": "has_disability_class|no_special_class", "gifted": "has_gifted"}
     },
-    {
-      "code": "1-1-2",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 6,
-        "no_special_class": 10
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
+    {"code": "2-4-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無特教生則免附", "track_conditions": {"disability": "has_disability_class|no_special_class", "gifted": "has_gifted"}
     },
-    {
-      "code": "1-2-1",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "authority",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 10
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "主管機關無資料則免"
+    {"code": "2-4-2", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only", "no_special_class"], "core_for_no_special_class": true, "auto_exempt": [], "manual_exempt_hint": "無特教生則免附", "track_conditions": {"disability": "has_disability_class|no_special_class", "gifted": "has_gifted"}
     },
-    {
-      "code": "1-2-2",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 4
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無特教生則免附"
-    },
-    {
-      "code": "1-2-3",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 4
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無特教生則免附"
-    },
-    {
-      "code": "1-3-1",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "本校無身心障礙學生"
-    },
-    {
-      "code": "1-3-2",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無申訴案件則免附會議紀錄"
-    },
-    {
-      "code": "1-4-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 1,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無個案則免附協商會議紀錄"
-    },
-    {
-      "code": "1-4-2",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 1,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無個案則免附"
-    },
-    {
-      "code": "1-5-1",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "1-5-2",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "1-5-3",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "1-5-4",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "本校無身心障礙學生就讀普通班（例如僅設集中式特教班）"
-    },
-    {
-      "code": "1-6-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "1-6-2",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-1-1",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 10
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-1-2",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 6
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-1-3",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 6
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-1-4",
-      "type": "disability_or_none",
-      "type_label": "身障類及未設特教班題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": 6
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無則免附"
-    },
-    {
-      "code": "2-2-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-2-2",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-2-3",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "2-3-1",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 3,
-        "gifted_only": 5,
-        "no_special_class": 8
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無特教生則免附",
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_disability_class|no_special_class",
-        "gifted": "has_gifted"
-      }
-    },
-    {
-      "code": "2-4-1",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 3,
-        "gifted_only": 5,
-        "no_special_class": 8
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無特教生則免附",
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_disability_class|no_special_class",
-        "gifted": "has_gifted"
-      }
-    },
-    {
-      "code": "2-4-2",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 3,
-        "gifted_only": 9,
-        "no_special_class": 8
-      },
-      "core_for_no_special_class": true,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無特教生則免附",
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_disability_class|no_special_class",
-        "gifted": "has_gifted"
-      }
-    },
-    {
-      "code": "2-4-3",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 2,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!has_twice_exceptional",
-          "reason": "本校無雙重特殊需求學生"
-        }
-      ],
+    {"code": "2-4-3", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [ {"if": "!has_twice_exceptional", "reason": "本校無雙重特殊需求學生"}
+     ],
       "manual_exempt_hint": null,
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
       "track_conditions": {
         "disability": "has_disability_class|no_special_class",
         "gifted": "has_gifted"
       },
       "pending": "Q1b 雙重特殊題：單設資優是否 2 分、身障＋資優是否各半（原表未寫明）"
     },
-    {
-      "code": "3-1-1",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null,
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_disability_class|no_special_class",
-        "gifted": "has_gifted"
-      }
+    {"code": "3-1-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "track_conditions": {"disability": "has_disability_class|no_special_class", "gifted": "has_gifted"}
     },
-    {
-      "code": "3-1-2",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 6,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null,
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_resource_or_itinerant",
-        "gifted": "has_gifted"
-      },
+    {"code": "3-1-2", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "track_conditions": {"disability": "has_resource_or_itinerant", "gifted": "has_gifted"},
       "track_exempt_reason": {
         "disability": "本校身障類只有集中式特教班（本題限資源／巡迴班）"
       }
     },
-    {
-      "code": "3-1-3",
-      "type": "self_contained",
-      "type_label": "集中式特教班專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!has_self_contained",
-          "reason": "本校未設集中式特教班"
-        }
-      ],
+    {"code": "3-1-3", "type": "self_contained", "type_label": "集中式特教班專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [ {"if": "!has_self_contained", "reason": "本校未設集中式特教班"}
+     ],
       "manual_exempt_hint": null
     },
-    {
-      "code": "3-2-1",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "authority",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 4,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "3-2-2",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "authority",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 4,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "3-3-1",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 6,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null,
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_resource_or_itinerant",
-        "gifted": "has_gifted"
-      },
+    {"code": "3-2-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "authority", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "3-2-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "authority", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "3-3-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "track_conditions": {"disability": "has_resource_or_itinerant", "gifted": "has_gifted"},
       "track_exempt_reason": {
         "disability": "本校身障類只有集中式特教班（本題限資源／巡迴班）"
       }
     },
-    {
-      "code": "3-3-2",
-      "type": "self_contained",
-      "type_label": "集中式特教班專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!has_self_contained",
-          "reason": "本校未設集中式特教班"
-        }
-      ],
+    {"code": "3-3-2", "type": "self_contained", "type_label": "集中式特教班專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [ {"if": "!has_self_contained", "reason": "本校未設集中式特教班"}
+     ],
       "manual_exempt_hint": null
     },
-    {
-      "code": "3-4-1",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 3,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
+    {"code": "3-4-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "3-4-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "3-4-3", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "3-5-1", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1 計分矛盾：3-5 是否計入總分", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
+    {"code": "3-5-2", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
+    {"code": "3-5-3", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
+    {"code": "4-1-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-1-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-1-3", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-2-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "track_conditions": {"disability": "has_disability_class|no_special_class", "gifted": "has_gifted"}
+    },
+    {"code": "4-3-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-3-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-3-3", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": "無個案會議則免附"},
+    {"code": "4-4-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-4-2", "type": "junior_up", "type_label": "國中以上身障類專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [ {"if": "is_elementary_only", "reason": "國小不適用"}
+     ],
       "manual_exempt_hint": null
     },
-    {
-      "code": "3-4-2",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 4,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "3-4-3",
-      "type": "shared",
-      "type_label": "全校行政共通題（全校 1 份佐證）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "3-5-1",
-      "type": "senior_vocational",
-      "type_label": "高中服務群科專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!is_senior",
-          "reason": "國中小不適用"
-        }
-      ],
-      "manual_exempt_hint": null,
-      "pending": "Q1 計分矛盾：3-5 是否計入總分"
-    },
-    {
-      "code": "3-5-2",
-      "type": "senior_vocational",
-      "type_label": "高中服務群科專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!is_senior",
-          "reason": "國中小不適用"
-        }
-      ],
-      "manual_exempt_hint": null,
-      "pending": "Q1"
-    },
-    {
-      "code": "3-5-3",
-      "type": "senior_vocational",
-      "type_label": "高中服務群科專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "!is_senior",
-          "reason": "國中小不適用"
-        }
-      ],
-      "manual_exempt_hint": null,
-      "pending": "Q1"
-    },
-    {
-      "code": "4-1-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-1-2",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-1-3",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-2-1",
-      "type": "dual",
-      "type_label": "身障／資優雙軌並列題",
-      "tracks": [
-        "disability",
-        "gifted"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": 5,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null,
-      "dual_split": {
-        "disability": 0.5,
-        "gifted": 0.5
-      },
-      "track_conditions": {
-        "disability": "has_disability_class|no_special_class",
-        "gifted": "has_gifted"
-      }
-    },
-    {
-      "code": "4-3-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-3-2",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-3-3",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": "無個案會議則免附"
-    },
-    {
-      "code": "4-4-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-4-2",
-      "type": "junior_up",
-      "type_label": "國中以上身障類專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "is_elementary_only",
-          "reason": "國小不適用"
-        }
-      ],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-5-1",
-      "type": "disability",
-      "type_label": "身障類專屬題（純資優班免附）",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "school",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [],
-      "manual_exempt_hint": null
-    },
-    {
-      "code": "4-5-2",
-      "type": "junior_up",
-      "type_label": "國中以上身障類專屬題",
-      "tracks": [
-        "shared"
-      ],
-      "evidence_source": "authority",
-      "points": {
-        "special_class": 2,
-        "gifted_only": null,
-        "no_special_class": null
-      },
-      "core_for_no_special_class": false,
-      "auto_exempt": [
-        {
-          "if": "is_elementary_only",
-          "reason": "國小不適用"
-        }
-      ],
+    {"code": "4-5-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
+    {"code": "4-5-2", "type": "junior_up", "type_label": "國中以上身障類專屬題", "tracks": ["shared"], "evidence_source": "authority", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [ {"if": "is_elementary_only", "reason": "國小不適用"}
+     ],
       "manual_exempt_hint": "國小或無個案免附"
     }
-  ]
+ ]
 }

@@ -1,13 +1,13 @@
 // 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
 // 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
-import { buildChecklist } from '../src/rules-engine.js?v=202612100452';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110040';
 
 export const DB_KEY = 'ylc-sped-eval-demo-db-v2';   // v2：改成「每位委員負責一大項」（2026-12-03）
 
 export async function loadData() {
   const [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612100452').then(r => r.json()),
-    fetch('../data/indicators.json?v=202612100452').then(r => r.json()),
+    fetch('../data/rules.json?v=202612110040').then(r => r.json()),
+    fetch('../data/indicators.json?v=202612110040').then(r => r.json()),
   ]);
   const CRIT = {}, IND_OF = {}, AREA_OF = {};
   for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
@@ -46,7 +46,7 @@ export function generateDB(rules) {
   for (const [id, name, district, levels, disability, gifted, dis, twice, progress, submitted] of SCHOOLS) {
     const profile = { levels, disability, gifted, disabled_students: dis, twice_exceptional: twice };
     schools[id] = { id, name, district, profile, account: `${id.toLowerCase()}@example.edu.tw（測試）` };
-    const cl = buildChecklist(rules, profile, { seniorMode: 'A' });
+    const cl = buildChecklist(rules, profile);
     const answers = {};
     for (const it of cl.items) {
       if (it.status !== 'required') continue;
@@ -120,8 +120,9 @@ export function saveDB(db, who, what) {
 }
 
 // ---------- 計算 ----------
-export function checklistOf(rules, db, sid) { return buildChecklist(rules, db.schools[sid].profile, { seniorMode: 'A' }); }
-export const scoredItems = cl => cl.items.filter(i => i.status === 'required' || i.status === 'auto_exempt');
+export function checklistOf(rules, db, sid) { return buildChecklist(rules, db.schools[sid].profile); }
+/** 本校適用、要判定的效標（免檢附／不適用的不列入） */
+export const activeItems = cl => cl.items.filter(i => i.status === 'required');
 
 // 學校端填寫完成度
 export function schoolTrackDone(a, t) {
@@ -137,15 +138,12 @@ export function schoolProgress(rules, db, sid) {
   const done = req.filter(i => i.tracks.every(t => schoolTrackDone(ans[i.code]?.[t.track], t))).length;
   return { done, total: req.length, cl };
 }
-export function selfScore(rules, db, sid) {
-  const cl = checklistOf(rules, db, sid), sub = db.submissions[sid];
-  let s = sub.formFile ? cl.formPoints : 0;
-  for (const i of scoredItems(cl)) for (const t of i.tracks.length ? i.tracks : [{ track: 'shared', points: i.points, status: 'auto_exempt' }]) {
-    const a = sub.answers[i.code]?.[t.track];
-    if (t.status === 'auto_exempt' || i.status === 'auto_exempt') s += t.points;
-    else if (schoolTrackDone(a, t) && (a.mode === 'exempt' || a.self !== 'fail')) s += t.points;   // 免檢附一律計分
-  }
-  return s;
+/** 學校自評：自評「不符合」的效標數（已送出的資料） */
+export function selfFails(rules, db, sid) {
+  const sub = db.submissions[sid]; let n = 0;
+  for (const i of activeItems(checklistOf(rules, db, sid)))
+    if (i.tracks.some(t => t.status !== 'auto_exempt' && sub.answers[i.code]?.[t.track]?.self === 'fail')) n++;
+  return n;
 }
 
 // ---------- 委員分工：每校四大項各由一位委員負責 ----------
@@ -158,25 +156,33 @@ export const fullyAssigned = (db, sid) => AREAS.every(a => db.assignments[sid]?.
 export const isFinal = (db, sid) => !!db.final?.[sid]?.done;
 export const areaDone = (db, sid, a) => !!db.areaReview?.[sid]?.[a]?.done;
 
-// 委員判定：result = pass 符合 / fail 不符合 / na 不適用；符合與不適用都給分
+// 委員判定：result = pass 符合 / fail 不符合 / na 不適用
+// 通過規則（rules.json result_rule，幼兒園基礎評鑑模式）：本校適用的效標全部判定完，而且沒有任何「不符合」
 export function judgment(db, sid, code, track) { return db.judgments[sid]?.[code]?.[track]; }
-// area 有給時，judged／total／complete 只算該大項（分數仍是全校）
+// area 有給時，judged／total／fails 只算該大項；pass 一律以全校計
 export function reviewProgress(rules, db, sid, area) {
   const cl = checklistOf(rules, db, sid);
-  let judged = 0, total = 0, score = cl.formPoints * (db.submissions[sid].formFile ? 1 : 0), fails = 0;
-  // 進度以「效標」計（雙軌題兩欄都判定才算完成），分數以各欄計
-  for (const i of scoredItems(cl)) {
-    const tracks = i.tracks.length ? i.tracks : [{ track: 'shared', points: i.points, status: 'auto_exempt' }];
-    let need = 0, got = 0;
-    for (const t of tracks) {
-      if (t.status === 'auto_exempt' || i.status === 'auto_exempt') { score += t.points; continue; }
+  let judged = 0, total = 0, fails = 0, allFails = 0, allDone = true;
+  // 進度以「效標」計（雙軌題兩欄都判定才算完成）；不符合也以效標計（任一欄不符合就算）
+  for (const i of activeItems(cl)) {
+    let need = 0, got = 0, bad = false;
+    for (const t of i.tracks) {
+      if (t.status === 'auto_exempt') continue;
       need++;
       const j = judgment(db, sid, i.code, t.track);
-      if (j?.result) { got++; if (j.result === 'fail') fails++; else score += t.points; }
+      if (j?.result) { got++; if (j.result === 'fail') bad = true; }
     }
-    if (need && (!area || areaOfCode(i.code) === area)) { total++; if (got === need) judged++; }
+    if (!need) continue;
+    if (got < need) allDone = false;
+    if (bad) allFails++;
+    if (!area || areaOfCode(i.code) === area) { total++; if (got === need) judged++; if (bad) fails++; }
   }
-  return { judged, total, score, fails, max: cl.maxScore, pass: score >= rules.pass_score, complete: judged === total };
+  return { judged, total, fails, allFails, complete: judged === total, pass: allDone && allFails === 0 };
+}
+/** 結果文字：通過／未通過（試算或定案） */
+export function resultText(rp, fin) {
+  if (!rp.complete && !fin) return '審閱中';
+  return (rp.pass ? '通過' : '未通過') + (fin ? '' : '（試算）');
 }
 
 // ---------- 顯示小工具 ----------

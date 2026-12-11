@@ -9,7 +9,7 @@
 //   judgments/{sid}/areas/{大項} {j:{效標:{類別:{result,comment}}}, text 大項意見, done 標記完成}
 //   final/{sid} {done, at, by, text 綜合意見}（承辦於確認會議後定案）
 //   authority/{sid} 主管機關佐證   logs/{自動} 操作紀錄
-import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612100452';
+import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612110040';
 
 const V = '10.12.2';
 const [{ initializeApp }, A, F] = await Promise.all([
@@ -119,7 +119,7 @@ function normalize(db) {
   for (const sid of Object.keys(db.schools)) {
     const s = db.submissions[sid] ??= { answers: {}, formFile: null, submitted: false, submittedAt: null };
     s.answers ??= {};
-    if (s.profile) db.schools[sid].profile = s.profile;   // 學校自己填的班型為準
+    // 班型以承辦在後台設定的為準（2026-12-10），學校端不能改；舊資料裡學校自填的班型不再採用
     db.schools[sid].district ??= '（未填行政區）';
     db.schools[sid].profile ??= { levels: { elementary: true }, disability: {}, gifted: {}, disabled_students: 0, twice_exceptional: 0 };
   }
