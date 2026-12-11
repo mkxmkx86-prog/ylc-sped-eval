@@ -6,7 +6,8 @@
 /**
  * 學校基本資料（班型）格式：
  * {
- *   levels: { elementary: true, junior: false },   // 學制，可複選（國中小兩者皆勾；高中部不評）
+ *   levels: { elementary: true, junior: false, senior: false, vocational: false },
+ *     // 學制可複選；縣立高中的高中部也評（2026-12-11）；vocational＝設有高中服務群科（3-5 才要評）
  *   disability: { self_contained: 0, resource: 1, itinerant: 0 },  // 身障類各班型班數
  *   gifted: { resource: 0, itinerant: 0 },                         // 資優類各班型班數
  *   disabled_students: 5,      // 身心障礙學生人數（受評學年度）
@@ -29,7 +30,8 @@ export function deriveFlags(p) {
     no_special_class: !hasDis && !hasGifted,
     has_disabled_students: hasDis || (p.disabled_students || 0) > 0,
     has_twice_exceptional: (p.twice_exceptional || 0) > 0,
-    is_elementary_only: !!lv.elementary && !lv.junior,
+    is_elementary_only: !!lv.elementary && !lv.junior && !lv.senior,
+    has_vocational: !!lv.senior && !!lv.vocational,
   };
 }
 
@@ -67,7 +69,7 @@ export function buildChecklist(rules, profile) {
     const item = { code: c.code, type: c.type, evidence_source: c.evidence_source, status: 'required', reason: null, tracks: [] };
 
     if (!c.applies_to.includes(key)) {
-      item.status = key === 'no_special_class' && c.type !== 'senior_vocational' ? 'optional' : 'excluded';
+      item.status = key === 'no_special_class' ? 'optional' : 'excluded';
       item.reason = c.exclude_reason || rules.profile_exclude_reason[key];
       items.push(item); continue;
     }

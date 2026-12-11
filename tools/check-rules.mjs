@@ -16,7 +16,7 @@ console.log(`效標數：indicators ${indCodes.length}／rules ${ruleCodes.lengt
 
 // 2. 各班型適用題數
 for (const k of Object.keys(rules.profiles))
-  console.log(`適用題數［${rules.profiles[k]}］：${rules.criteria.filter(c => c.applies_to.includes(k)).length}`);
+  console.log(`適用題數［${rules.profiles[k]}］：${rules.criteria.filter(c => c.applies_to.includes(k) && c.type !== "senior_vocational").length}（另 3-5 有服務群科才評）`);
 
 // 3. 假想學校
 const cases = {
@@ -25,6 +25,8 @@ const cases = {
   '國中・集中式特教班＋資源班':  { levels: { junior: true }, disability: { self_contained: 1, resource: 1 }, disabled_students: 20 },
   '國中・只有集中式特教班':      { levels: { junior: true }, disability: { self_contained: 1 }, disabled_students: 10 },
   '國中・集中式＋資優（無資源班）': { levels: { junior: true }, disability: { self_contained: 1 }, gifted: { resource: 1 }, disabled_students: 10 },
+  '國中小＋高中部・資源班（無服務群科）': { levels: { elementary: true, junior: true, senior: true }, disability: { resource: 1 }, disabled_students: 6 },
+  '高中部・資源班＋服務群科':   { levels: { junior: true, senior: true, vocational: true }, disability: { resource: 1 }, disabled_students: 6 },
   '國小・單設資優班':            { levels: { elementary: true }, gifted: { resource: 1 } },
   '國小・未設特教班（有身障生）': { levels: { elementary: true }, disabled_students: 2 },
 };

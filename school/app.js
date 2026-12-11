@@ -1,15 +1,15 @@
 // 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
 // 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110105';
-import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110105';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110105';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110105';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110105';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110129';
+import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110129';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110129';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110129';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110129';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612110105').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612110105').then(r => r.json()),
+  fetch('../data/rules.json?v=202612110129').then(r => r.json()),
+  fetch('../data/indicators.json?v=202612110129').then(r => r.json()),
 ]);
 // 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校
 const DEMO_DB = loadDB(rules);
@@ -180,7 +180,7 @@ function renderProfile() {
       <div class="card">
         <h2>教育處設定的班型 <span class="small muted">（唯讀）</span></h2>
         <table class="sum">
-          ${row('學制', [p.levels?.elementary && '國小部', p.levels?.junior && '國中部'].filter(Boolean).join('、'), '')}
+          ${row('學制', [p.levels?.elementary && '國小部', p.levels?.junior && '國中部', p.levels?.senior && (p.levels?.vocational ? '高中部（含服務群科）' : '高中部')].filter(Boolean).join('、'), '')}
           ${row('身心障礙類：集中式特教班', d.self_contained)}${row('身心障礙類：分散式資源班', d.resource)}${row('身心障礙類：巡迴輔導班', d.itinerant)}
           ${row('資賦優異類：分散式資源班', g.resource)}${row('資賦優異類：巡迴輔導班', g.itinerant)}
           ${row('身心障礙學生', p.disabled_students, '人')}${row('雙重特殊需求學生', p.twice_exceptional, '人')}
@@ -524,8 +524,8 @@ function renderPrint(auto) {
   const tch = (k, word) => `正式${word}教師：${v(r(k).ft)} 人<br>代理${word}教師：${v(r(k).sub)} 人`;
   const IT = ['不分類', '聽語障', '視障', '情障', '自閉症', '在家教育'], GC = ['一般智能', '學術性向', '其他'];
 
-  // 參、明細：印出全部效標（高中專屬 3-5 除外）
-  const all = cl.items.filter(i => RULE[i.code].type !== 'senior_vocational');
+  // 參、明細：印出全部效標（高中服務群科專屬 3-5 只有本校要評時才印）
+  const all = cl.items.filter(i => RULE[i.code].type !== 'senior_vocational' || i.status === 'required');
   // 總表統計（不計分，2026-12-10）：應評效標的上傳／免檢附件數，以及自評符合／不符合
   let nUp = 0, nEx = 0, nPass = 0;
   for (const it of all) {
@@ -624,7 +624,7 @@ document.addEventListener('click', e => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   if (act === 'saveProfile') {
-    if (!state.profile.levels.elementary && !state.profile.levels.junior) return alert('請至少勾選一個學制。');
+    if (!state.profile.levels.elementary && !state.profile.levels.junior && !state.profile.levels.senior) return alert('請至少勾選一個學制。');
     state.profileSaved = true; save(); toast('基本資料已儲存'); location.hash = '#fill';
   }
   if (act === 'delForm' && confirm('確定要刪除自評表檔案嗎？')) { delFile(state.formFile.id); state.formFile = null; save(); route(); }

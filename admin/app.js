@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110105';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110105';
-import { DEMO, requireRole } from '../src/mode.js?v=202612110105';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110129';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110129';
+import { DEMO, requireRole } from '../src/mode.js?v=202612110129';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612110105');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612110129');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612110105');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612110129');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
@@ -151,7 +151,7 @@ function reviewerCard(r) {
 
 // ---------- 學校班型（2026-12-10：由承辦在後台設定，學校端只能看） ----------
 let profSid = null;
-const PF = [['lv', 'elementary', '國小'], ['lv', 'junior', '國中']];
+const PF = [['lv', 'elementary', '國小'], ['lv', 'junior', '國中'], ['lv', 'senior', '高中'], ['lv', 'vocational', '服務群科']];
 const PN = [['d', 'self_contained', '集中式'], ['d', 'resource', '資源班'], ['d', 'itinerant', '巡迴'],
             ['g', 'resource', '資源班'], ['g', 'itinerant', '巡迴'], ['n', 'disabled_students', '身障生'], ['n', 'twice_exceptional', '雙重特殊生']];
 const ST_LABEL = { required: '應評', auto_exempt: '免檢附', optional: '免檢附', excluded: '免檢附' };
@@ -163,12 +163,12 @@ function renderProfiles() {
   const val = (p, g, k) => g === 'lv' ? !!p.levels?.[k] : g === 'd' ? p.disability?.[k] || 0 : g === 'g' ? p.gifted?.[k] || 0 : p[k] || 0;
   $app.innerHTML = `
     <div class="card"><h1>學校班型</h1>
-      <p class="muted">請依教育處<strong>核定的班級</strong>設定各校學制與班型。系統依班型自動決定每校「要評」哪些效標，其餘效標在學校端一律顯示為灰色的
+      <p class="muted">請依教育處<strong>核定的班級</strong>設定各校學制與班型（縣立高中請勾「高中」；有高中服務群科才勾「服務群科」，3-5 才要評）。系統依班型自動決定每校「要評」哪些效標，其餘效標在學校端一律顯示為灰色的
       <strong>「免檢附／不適用」</strong>，學校不能改，避免填錯。同時設身障班＋資優班的學校，雙軌題會自動分成身障、資優兩欄。</p>
       <p class="hint">學校已送出或已定案時不能改（要改請先到進度看板解鎖）。改完自動儲存，學校端重新整理就會看到。</p></div>
     <div class="card" style="padding:0;overflow:auto">
       <table class="sum"><thead>
-        <tr><th rowspan="2" style="width:150px">學校</th><th colspan="2">學制</th><th colspan="3">身心障礙類（班數）</th><th colspan="2">資賦優異類（班數）</th><th colspan="2">學生人數</th><th rowspan="2" style="width:200px">系統判定</th></tr>
+        <tr><th rowspan="2" style="width:150px">學校</th><th colspan="${PF.length}">學制</th><th colspan="3">身心障礙類（班數）</th><th colspan="2">資賦優異類（班數）</th><th colspan="2">學生人數</th><th rowspan="2" style="width:200px">系統判定</th></tr>
         <tr>${PF.map(x => `<th>${x[2]}</th>`).join('')}${PN.map(x => `<th>${x[2]}</th>`).join('')}</tr></thead><tbody>
       ${ids.map(sid => {
         const p = db.schools[sid].profile, cl = checklistOf(rules, db, sid), L = locked(sid) ? 'disabled' : '';
@@ -189,7 +189,9 @@ function renderProfiles() {
     const n = Math.max(0, parseInt(el.value, 10) || 0);
     if (g === 'lv') {
       (p.levels ??= {})[k] = el.checked;
-      if (!p.levels.elementary && !p.levels.junior) { p.levels[k] = true; return alert('每校至少要有一個學制（國小或國中）。'); }
+      if (k === 'vocational' && el.checked) p.levels.senior = true;    // 服務群科一定是高中部
+      if (k === 'senior' && !el.checked) p.levels.vocational = false;
+      if (!p.levels.elementary && !p.levels.junior && !p.levels.senior) { p.levels[k] = true; return alert('每校至少要有一個學制（國小、國中或高中）。'); }
     }
     if (g === 'd') (p.disability ??= {})[k] = n;
     if (g === 'g') (p.gifted ??= {})[k] = n;

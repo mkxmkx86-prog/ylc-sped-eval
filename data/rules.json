@@ -21,7 +21,7 @@
   "scope": {
     "_說明": "評鑑對象範圍（2026-12-10 承辦會議）",
     "private_senior_high": "私立高中不評（正心、維多利亞、福智）",
-    "public_senior_high": "縣立古坑華德福實驗高中只評國中小部；高中專屬題 3-5-1～3-5-3 一律不列入"
+    "public_senior_high": "縣立高中照評（2026-12-11 承辦決定：古坑華德福實驗高中國中小部與高中部一起評，全校一份自評表）；高中專屬題 3-5-1～3-5-3 只有設高中服務群科的學校要評"
   },
   "profiles": {
     "special_class": "設特教班全校（身障、或身障＋資優）",
@@ -42,7 +42,8 @@
     "no_special_class": "未設特殊教育班",
     "has_disabled_students": "有身心障礙學生（設身障班者視為有）",
     "has_twice_exceptional": "有雙重特殊需求學生",
-    "is_elementary_only": "學制只有國小"
+    "is_elementary_only": "學制只有國小",
+    "has_vocational": "設有高中服務群科（後台學制勾「服務群科」）"
   },
   "track_labels": {
     "shared": "全校",
@@ -112,9 +113,9 @@
     {"code": "3-4-1", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
     {"code": "3-4-2", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
     {"code": "3-4-3", "type": "shared", "type_label": "全校行政共通題（全校 1 份佐證）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
-    {"code": "3-5-1", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1 計分矛盾：3-5 是否計入總分", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
-    {"code": "3-5-2", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
-    {"code": "3-5-3", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": [], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "pending": "Q1", "exclude_reason": "高中專屬題（本評鑑只評國中小部），免檢附／不適用"},
+    {"code": "3-5-1", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [{"if": "!has_vocational", "reason": "本校未設高中服務群科（國中小及普通型高中不適用）"}], "manual_exempt_hint": null},
+    {"code": "3-5-2", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [{"if": "!has_vocational", "reason": "本校未設高中服務群科（國中小及普通型高中不適用）"}], "manual_exempt_hint": null},
+    {"code": "3-5-3", "type": "senior_vocational", "type_label": "高中服務群科專屬題", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [{"if": "!has_vocational", "reason": "本校未設高中服務群科（國中小及普通型高中不適用）"}], "manual_exempt_hint": null},
     {"code": "4-1-1", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
     {"code": "4-1-2", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},
     {"code": "4-1-3", "type": "disability", "type_label": "身障類專屬題（純資優班免附）", "tracks": ["shared"], "evidence_source": "school", "applies_to": ["special_class"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null},

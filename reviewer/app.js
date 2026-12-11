@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110105';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110129';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110105';
-import { previewInto, openPreview } from '../src/file-preview.js?v=202612110105';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110105';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110129';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612110129';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110129';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -291,7 +291,7 @@ function renderSchool(sid) {
   $app.innerHTML = `
     <div class="card">
       <h1>${esc(s.name)} ${areaTag(sid)}</h1>
-      <p class="muted">${s.district}｜${classSummary(s.profile)}｜學制：${[s.profile.levels.elementary && '國小', s.profile.levels.junior && '國中'].filter(Boolean).join('、')}</p>
+      <p class="muted">${s.district}｜${classSummary(s.profile)}｜學制：${[s.profile.levels.elementary && '國小', s.profile.levels.junior && '國中', s.profile.levels.senior && (s.profile.levels.vocational ? '高中（含服務群科）' : '高中')].filter(Boolean).join('、')}</p>
       <p class="small muted">${AREAS.map(a => `第 ${a} 大項：${esc(whoOf(sid, a))}${areaDone(db, sid, a) ? ' ✓' : ''}`).join('｜')}</p>
       ${fin ? `<div class="lock-note">🔒 本校已於 ${rocDate(db.final[sid].at)} 經確認會議定案，不能再修改。</div>` : ''}
       <div class="btn-row"><a class="btn primary big" href="#review/${sid}">${fin ? '查看逐項判定' : myProg(sid).judged ? '繼續逐項審閱' : '開始逐項審閱'} →</a></div>
