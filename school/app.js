@@ -1,16 +1,19 @@
 // 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
 // 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110218';
-import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110218';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110218';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110218';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110218';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110251';
+import { loadDB, classSummary, okJSON, showLoadError } from '../demo/demo-db.js?v=202612110251';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110251';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110251';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110251';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
-const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612110218').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612110218').then(r => r.json()),
-]);
+let rules, ind;
+try {
+  [rules, ind] = await Promise.all([
+    fetch('../data/rules.json?v=202612110251').then(okJSON),
+    fetch('../data/indicators.json?v=202612110251').then(okJSON),
+  ]);
+} catch (e) { showLoadError(e); throw e; }
 // 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校
 const DEMO_DB = loadDB(rules);
 const SID = (q => DEMO_DB.schools[q] ? q : 'S10')(new URLSearchParams(location.search).get('s'));
@@ -143,7 +146,7 @@ function renderHome() {
         <div class="small muted">灰色顯示，不用處理</div></div>
       <div class="stat"><div class="label">自評「不符合」</div>
         <div class="value" style="color:${fails ? 'var(--bad)' : 'var(--ok)'}">${fails} 項</div>
-        <div class="small muted">應評效標全部「符合」才通過</div></div>
+        <div class="small muted">應評效標全部「符合」（或「不適用」）才通過</div></div>
     </div>
     <div class="card" style="margin-top:18px">
       <h2>要做的事</h2>
@@ -431,7 +434,9 @@ function bindPanel(item) {
     for (const f of [...fileList]) {
       if (!/\.pdf$/i.test(f.name)) { bad.push(`「${f.name}」不是 PDF`); continue; }
       if (f.size > DEMO.maxFileMB * 1048576) { bad.push(`「${f.name}」超過 ${DEMO.maxFileMB} MB`); continue; }
-      a.files.push({ id: await putFile(f), name: f.name, size: f.size, desc: '' });
+      const id = await putFile(f);
+      if (!id) { bad.push(`「${f.name}」沒有存進去（瀏覽器空間可能不足）`); continue; }
+      a.files.push({ id, name: f.name, size: f.size, desc: '' });
     }
     refresh(true);
     if (bad.length) alert('以下檔案沒有收進來：\n' + bad.join('\n') + '\n\nWord 或圖片請先另存成 PDF 再上傳。');
@@ -473,7 +478,7 @@ function renderSubmit() {
     <div class="stats">
       <div class="stat"><div class="label">應填效標</div><div class="value">${done} / ${todoItems.length}</div></div>
       <div class="stat"><div class="label">自評「不符合」</div><div class="value" style="color:${fails ? 'var(--bad)' : 'var(--ok)'}">${fails} 項</div>
-        <div class="small muted">應評效標全部「符合」才通過</div></div>
+        <div class="small muted">應評效標全部「符合」（或「不適用」）才通過</div></div>
     </div>
     <div class="card" style="margin-top:18px">
       <h2>送出前檢查</h2>
@@ -507,7 +512,10 @@ function renderSubmit() {
   document.getElementById('formFile')?.addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     if (!/\.pdf$/i.test(f.name)) return alert('只收 PDF 檔，請先另存成 PDF。');
-    state.formFile = { id: await putFile(f), name: f.name, size: f.size }; save(); route(); toast('已加入自評表');
+    if (f.size > DEMO.maxFileMB * 1048576) return alert(`這個檔案 ${(f.size / 1048576).toFixed(1)} MB，超過 ${DEMO.maxFileMB} MB 上限。`);
+    const id = await putFile(f);
+    if (!id) return alert('檔案沒有存進去，請檢查瀏覽器空間後再傳一次。');
+    state.formFile = { id, name: f.name, size: f.size }; save(); route(); toast('已加入自評表');
   });
 }
 
@@ -527,13 +535,14 @@ function renderPrint(auto) {
   // 參、明細：印出全部效標（高中服務群科專屬 3-5 只有本校要評時才印）
   const all = cl.items.filter(i => RULE[i.code].type !== 'senior_vocational' || i.status === 'required');
   // 總表統計（不計分，2026-12-10）：應評效標的上傳／免檢附件數，以及自評符合／不符合
-  let nUp = 0, nEx = 0, nPass = 0;
+  let nUp = 0, nEx = 0, nPass = 0, nNa = 0;
   for (const it of all) {
     if (isNA(it)) { nEx++; continue; }
     const ts = it.tracks.filter(t => t.status !== 'auto_exempt');
     if (itemStatus(it) !== 'done') continue;
     if (ts.some(t => peek(it.code, t.track)?.mode === 'upload')) nUp++; else nEx++;
-    if (!ts.some(t => trackFail(it.code, t))) nPass++;
+    if (ts.some(t => trackFail(it.code, t))) continue;
+    if (ts.every(t => peek(it.code, t.track)?.self === 'na')) nNa++; else nPass++;
   }
   const pass = !draft && fails === 0;
 
@@ -584,9 +593,9 @@ function renderPrint(auto) {
         ${BOX(true)} 本校為「${esc(cl.profileLabel)}」學校，${all.length} 項參考效標自評統計：<br>
         1. 本校應評效標：計 <u>&nbsp;${cl.counts.required}&nbsp;</u> 項（其中已上傳佐證 <u>&nbsp;${nUp}&nbsp;</u> 項）<br>
         2. 免檢附／不適用（含非本校班型、無個案及主管機關提供佐證資料）：計 <u>&nbsp;${nEx}&nbsp;</u> 項參考效標<br>
-        3. 應評效標自評結果：符合 <u>&nbsp;${nPass}&nbsp;</u> 項、不符合 <u>&nbsp;${fails}&nbsp;</u> 項<br>
+        3. 應評效標自評結果：符合 <u>&nbsp;${nPass}&nbsp;</u> 項、不適用 <u>&nbsp;${nNa}&nbsp;</u> 項、不符合 <u>&nbsp;${fails}&nbsp;</u> 項<br>
         4. 上傳本自評表：${BOX(true)} 已完成（本表核章後上傳）<br>
-        ★ 自評整體結果：${RAD(pass)} 通過　　${RAD(!pass && !draft)} 未通過　<span class="sm">（應評效標全部「符合」才通過）</span>
+        ★ 自評整體結果：${RAD(pass)} 通過　　${RAD(!pass && !draft)} 未通過　<span class="sm">（應評效標全部「符合」或「不適用」才通過，任一項不符合即未通過）</span>
         ${draft ? `<br><span class="sm">（草稿：尚有 ${todoItems.length - done} 項未填完）</span>` : ''}
       </td></tr></table>
       <table class="sign"><tr><td>特教業務承辦人</td><td>特教業務處室主任</td><td>校長</td></tr>

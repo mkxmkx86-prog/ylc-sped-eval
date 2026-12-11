@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110218';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110251';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110218';
-import { previewInto, openPreview } from '../src/file-preview.js?v=202612110218';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110218';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110251';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612110251';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110251';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -135,7 +135,7 @@ function renderScorebar(sid) {
     <div class="kv"><div class="small muted">全校已判定</div><div class="big">${rp.judged} / ${rp.total}</div></div>
     <div class="kv"><div class="small muted">全校判定不符合</div><div class="big" style="color:${rp.fails ? 'var(--bad)' : 'inherit'}">${rp.fails} 項</div></div>
     <div class="kv"><div class="small muted">結果</div><div class="big" style="color:${rp.complete ? (rp.pass ? 'var(--ok)' : 'var(--bad)') : 'inherit'}">${resultText(rp, isFinal(db, sid))}</div></div>
-    <div class="small muted">本校適用的效標全部「符合」才通過｜依班型免檢附的效標不列出</div>
+    <div class="small muted">本校適用的效標全部「符合」（或「不適用」）才通過｜依班型免檢附的效標不列出</div>
   </div>`;
 }
 
@@ -248,6 +248,9 @@ function bindPanel(sid, it) {
     return db.judgments[sid][code][track] ??= { result: null, comment: '' };
   };
   const after = (full, what) => {
+    // 改了判定，該大項的「審閱完成」標記自動取消，請委員重新確認（第三方檢視 C13）
+    const ar = db.areaReview[sid]?.[areaOfCode(it.code)];
+    if (full && ar?.done) { ar.done = false; what += '（已自動取消該大項的完成標記）'; setTimeout(() => alert('您改了判定，這一大項的「審閱完成」已自動取消，全部確認後請再按一次「標記完成」。'), 0); }
     saveDB(db, db.reviewers[me].name, what);
     document.getElementById('saved').textContent = '✓ 已自動儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
     renderScorebar(sid);

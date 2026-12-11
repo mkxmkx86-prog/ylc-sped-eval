@@ -1,14 +1,26 @@
 // 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
 // 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110218';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110251';
 
 export const DB_KEY = 'ylc-sped-eval-demo-db-v2';   // v2：改成「每位委員負責一大項」（2026-12-03）
 
+// 載入資料失敗時顯示明確訊息與重新載入按鈕，不要停在空白頁（第三方檢視 C6）
+export function showLoadError(e) {
+  const box = document.getElementById('app') || document.querySelector('main') || document.body;
+  box.innerHTML = `<div class="card"><h1>資料讀取失敗</h1><p>網路可能不穩，或網站正在更新。請稍等一下再按重新載入；一直不行請聯絡承辦學校。</p>
+    <p class="small muted">${String(e?.message || e).replace(/[<>&]/g, '')}</p>
+    <button class="btn primary" onclick="location.reload()">重新載入</button></div>`;
+}
+export const okJSON = r => { if (!r.ok) throw new Error(`讀不到 ${r.url.split('/').pop().split('?')[0]}（${r.status}）`); return r.json(); };
+
 export async function loadData() {
-  const [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612110218').then(r => r.json()),
-    fetch('../data/indicators.json?v=202612110218').then(r => r.json()),
-  ]);
+  let rules, ind;
+  try {
+    [rules, ind] = await Promise.all([
+      fetch('../data/rules.json?v=202612110251').then(okJSON),
+      fetch('../data/indicators.json?v=202612110251').then(okJSON),
+    ]);
+  } catch (e) { showLoadError(e); throw e; }
   const CRIT = {}, IND_OF = {}, AREA_OF = {};
   for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
     CRIT[c.code] = c; IND_OF[c.code] = i; AREA_OF[c.code] = a;

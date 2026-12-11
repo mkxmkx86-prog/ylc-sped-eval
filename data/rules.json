@@ -2,7 +2,7 @@
   "_說明": "評鑑適用與判定規則。程式只讀這份檔案，不要把規則寫死在程式裡。2026-12-10 承辦會議決定：採「雲林縣幼兒園基礎評鑑」模式，不計分數，只判定符合／不符合／不適用；學校班型由承辦在後台設定。",
   "source": "附件2 雲林縣116-119學年度學校特殊教育評鑑自評表 1019.docx",
   "version": "2026-12-11-pass-fail",
-  "status": "依 2026-12-10 承辦會議決定修改；官方草案（實施計畫拾伍、附件2）的計分文字待縣府配合修正",
+  "status": "依 2026-12-10 承辦會議決定修改；官方草案（實施計畫拾壹、附件2）的計分文字待縣府配合修正",
   "result_rule": {
     "_說明": "參考雲林縣公私立幼兒園基礎暨追蹤評鑑實施計畫：每個效標判定符合／不符合／不適用；本校適用的效標全部「符合」（或「不適用」）才算通過。",
     "pass": "all_applicable_pass",
@@ -86,7 +86,7 @@
         "disability": "has_disability_class|no_special_class",
         "gifted": "has_gifted"
       },
-      "pending": "Q1b 雙重特殊題：單設資優是否 2 分、身障＋資優是否各半（原表未寫明）"
+      "pending": "待縣府：同時設身障＋資優班時，分兩欄或共用一份佐證（問題單第 9 題）"
     },
     {"code": "3-1-1", "type": "dual", "type_label": "身障／資優雙軌並列題", "tracks": ["disability", "gifted"], "evidence_source": "school", "applies_to": ["special_class", "gifted_only"], "core_for_no_special_class": false, "auto_exempt": [], "manual_exempt_hint": null, "track_conditions": {"disability": "has_disabled_students", "gifted": "has_gifted"}, "track_exempt_reason": {"disability": "本校目前沒有身心障礙學生（無個案）"}
     },

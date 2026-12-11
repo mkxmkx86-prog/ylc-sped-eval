@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>測試指引｜雲林縣特殊教育評鑑網頁專區</title>
-<link rel="stylesheet" href="assets/style.css?v=202612110218">
+<link rel="stylesheet" href="assets/style.css?v=202612110251">
 <style>
   main { max-width:960px; margin:0 auto; padding:20px 16px 60px; }
   .url { font-size:1.5rem; font-weight:800; word-break:break-all; color:var(--brand); }
@@ -59,7 +59,7 @@
       <div><b>② 學校填報</b>自評、上傳 PDF、列印自評表、送出（任務 B）</div>
       <div><b>③ 委員審閱</b>每人只判定自己負責的大項（任務 C）</div>
       <div><b>④ 確認會議</b>會中調整、承辦按定案（任務 D）</div>
-      <div><b>⑤ 結果</b>報告初稿、匯出成績（任務 E）</div>
+      <div><b>⑤ 結果</b>報告初稿、匯出結果（任務 E）</div>
     </div>
     <p class="small muted" style="margin-top:12px">建議時間：先由承辦學校帶大家看一遍（約 10 分鐘），再各自操作任務 A～E（約 25 分鐘），最後一起討論（約 15 分鐘）。</p>
   </div>
@@ -180,7 +180,7 @@ document.getElementById('copy').onclick = async () => {
 };
 document.getElementById('reset').onclick = () => {
   if (!confirm('要把示範資料（學校、委員、承辦剛剛點過的）全部重來嗎？\n這份指引的勾選與意見會保留。')) return;
-  ['ylc-sped-eval-demo-school-v1', 'ylc-sped-eval-demo-db-v1', 'ylc-sped-eval-demo-db-v2', 'ylc-sped-eval-demo-reviewer'].forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith('ylc-sped-eval-demo-')).forEach(k => localStorage.removeItem(k));
   indexedDB.deleteDatabase('ylc-sped-eval-demo-files');
   toast('示範資料已重來');
 };

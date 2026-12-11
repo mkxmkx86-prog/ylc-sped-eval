@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110218';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110218';
-import { DEMO, requireRole } from '../src/mode.js?v=202612110218';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110251';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110251';
+import { DEMO, requireRole } from '../src/mode.js?v=202612110251';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612110218');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612110251');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612110218');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612110251');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
@@ -90,7 +90,7 @@ function renderBoard() {
       <div class="kpi ${nAsg === ids.length ? 'ok' : 'warn'}"><div class="label">已分派委員</div><div class="value">${nAsg} / ${ids.length}</div><div class="bar"><div style="width:${pct(nAsg, ids.length)}%"></div></div></div>
       <div class="kpi ${nAreaAll && nArea === nAreaAll ? 'ok' : 'warn'}"><div class="label">委員已完成（校×大項）</div><div class="value">${nArea} / ${nAreaAll}</div><div class="bar"><div style="width:${pct(nArea, nAreaAll)}%"></div></div></div>
       <div class="kpi ${nFin === ids.length ? 'ok' : 'gray'}"><div class="label">已定案</div><div class="value">${nFin} / ${ids.length}</div></div>
-      <div class="kpi ${nNo ? 'bad' : 'ok'}"><div class="label">通過／未通過</div><div class="value">${nOk} ／ <span style="color:${nNo ? 'var(--bad)' : 'inherit'}">${nNo}</span></div><div class="small muted">只算已判定完的學校（含試算）｜全部效標符合才通過</div></div>
+      <div class="kpi ${nNo ? 'bad' : 'ok'}"><div class="label">通過／未通過</div><div class="value">${nOk} ／ <span style="color:${nNo ? 'var(--bad)' : 'inherit'}">${nNo}</span></div><div class="small muted">只算已判定完的學校（含試算）｜全部效標符合（或不適用）才通過</div></div>
     </div>
     <p class="hint" style="margin:0 0 8px">點下面的按鈕，只看某一種狀態的學校：</p>
     <div class="pills">
@@ -222,6 +222,7 @@ function ruleMatrix() {
   const cond = c => [
     ...(c.auto_exempt || []).map(a => `免檢附：${a.reason}`),
     ...(c.type === 'dual' ? ['同時設身障＋資優者分兩欄填'] : []),
+    ...Object.entries(c.track_exempt_reason || {}).map(([t, r]) => `${t === 'disability' ? '身障欄' : '資優欄'}免檢附：${r}`),
     ...(c.exclude_reason ? [c.exclude_reason] : []),
     ...(c.manual_exempt_hint ? [`學校可勾免檢附：${c.manual_exempt_hint}`] : []),
   ].join('<br>');
@@ -485,7 +486,10 @@ function renderAuthority() {
     const [sid, c] = el.dataset.up.split('|'), f = el.files[0];
     if (!f) return;
     if (!/\.pdf$/i.test(f.name)) return alert('只收 PDF 檔。');
-    db.authorityEvidence[sid] ??= {}; (db.authorityEvidence[sid][c] ??= []).push({ id: await putFile(f), name: f.name, size: f.size });
+    if (f.size > 20 * 1048576) return alert(`這個檔案 ${(f.size / 1048576).toFixed(1)} MB，超過 20 MB 上限。`);
+    const id = await putFile(f);
+    if (!id) return alert('檔案沒有存進去，請檢查瀏覽器空間後再傳一次。');
+    db.authorityEvidence[sid] ??= {}; (db.authorityEvidence[sid][c] ??= []).push({ id, name: f.name, size: f.size });
     save(db, ME, `上傳 ${db.schools[sid].name} ${c} 主管機關佐證`); toast('已上傳'); renderAuthority();
   });
   $app.querySelectorAll('[data-prev]').forEach(el => el.onclick = () => {
@@ -528,6 +532,7 @@ function renderExport() {
 function failsOf(sid) {
   const out = [];
   for (const it of activeItems(checklistOf(rules, db, sid))) for (const t of it.tracks) {
+    if (t.status === 'auto_exempt') continue;   // 雙軌題依班型免附的那一欄不列入（與 reviewProgress 一致）
     const j = judgment(db, sid, it.code, t.track);
     if (j?.result === 'fail') out.push({ code: it.code, track: t.track, comment: j.comment });
   }
@@ -561,7 +566,7 @@ function downloadCSV() {
   }
   const csv = '﻿' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const el = Object.assign(document.createElement('a'), { href: url, download: `${db.year}學年度特教評鑑結果總表_示範.csv` });
+  const el = Object.assign(document.createElement('a'), { href: url, download: `${db.year}學年度特教評鑑結果總表${DEMO ? '_示範' : ''}_${new Date().toISOString().slice(0, 10)}.csv` });
   el.click(); URL.revokeObjectURL(url);
   save(db, ME, '下載全縣結果總表'); toast('已下載');
 }
