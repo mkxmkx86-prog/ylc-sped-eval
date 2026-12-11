@@ -214,9 +214,19 @@ table.sum td.num { text-align:right; white-space:nowrap; }
 .prow .code { font-weight:700; }
 .prow .st { font-weight:700; font-size:.9rem; }
 .prow.on { background:#fff; } .prow.on .st { color:var(--ok); }
-.prow.off { background:#f1f2f4; color:#7a828c; } .prow.off .st { color:#7a828c; }
-.ccard.na { border-left-color:#c3ccd6; border-style:dashed; background:#f1f2f4; color:#7a828c; } .ccard.na .code { color:#8a929b; }
-.toc button.item.na { color:#9aa3ad; background:#f6f7f8; } .toc button.item.na .code { color:#9aa3ad; }
-.toc .dot.na { color:#b3bac2; }
-.track.na { background:#f1f2f4; border-color:#d5dae0; color:#5f6872; }
-.tag.na { background:#e9ecef; color:#5f6872; }
+/* 免檢附／不適用（灰階）：斜紋底＋深灰框＋「免檢附」標籤，一眼可分（2026-12-11 加強） */
+:root { --na:#5b6470; --nabg:repeating-linear-gradient(135deg,#e4e7eb 0 8px,#d6dae0 8px 16px); }
+.prow.off { background:var(--nabg); color:#4b535d; } .prow.off .st { background:var(--na); color:#fff; border-radius:999px; padding:2px 10px; font-weight:700; }
+.ccard.na { position:relative; border:2px dashed #8a939e; border-left:6px solid var(--na); background:var(--nabg); color:#4b535d; }
+.ccard.na .code { color:#6b7480; text-decoration:line-through; text-decoration-thickness:2px; }
+.ccard.na .txt, .ccard.na .sub { color:#4b535d; }
+.ccard.na::after { content:'免檢附'; position:absolute; top:8px; right:8px; background:var(--na); color:#fff; font-size:.8rem; font-weight:700; padding:2px 8px; border-radius:999px; }
+.toc button.item.na { background:var(--nabg); color:#5b6470; border-left-color:#8a939e; border-bottom:1px solid #fff; }
+.toc button.item.na .code { color:#6b7480; text-decoration:line-through; }
+.toc button.item.na .snip { color:#5b6470; }
+.toc button.item.na::after { content:'免檢附'; flex:none; margin-left:auto; background:var(--na); color:#fff; font-size:.75rem; font-weight:700; padding:2px 7px; border-radius:999px; }
+.toc button.item.na.current { outline:3px solid var(--brand); outline-offset:-3px; }
+.toc .dot.na { color:#5b6470; }
+.track.na { background:var(--nabg); border:2px dashed #8a939e; color:#2f363d; font-size:1.05rem; }
+.track.na strong { display:inline-block; background:var(--na); color:#fff; padding:2px 10px; border-radius:6px; margin-bottom:4px; }
+.tag.na { background:var(--na); color:#fff; font-weight:700; }

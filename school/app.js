@@ -1,15 +1,15 @@
 // 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
 // 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110040';
-import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110040';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110040';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110040';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110040';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110105';
+import { loadDB, classSummary } from '../demo/demo-db.js?v=202612110105';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110105';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110105';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110105';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 const [rules, ind] = await Promise.all([
-  fetch('../data/rules.json?v=202612110040').then(r => r.json()),
-  fetch('../data/indicators.json?v=202612110040').then(r => r.json()),
+  fetch('../data/rules.json?v=202612110105').then(r => r.json()),
+  fetch('../data/indicators.json?v=202612110105').then(r => r.json()),
 ]);
 // 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校
 const DEMO_DB = loadDB(rules);
@@ -279,7 +279,7 @@ let tocFilter = false;
 function renderToc(code, list) {
   const shown = tocFilter ? list.filter(i => i.code === code || !['done', 'auto', 'na'].includes(itemStatus(i))) : list;
   let html = `<div class="toc-head"><strong>效標目錄</strong>
-    <div class="small muted">● 完成　◐ 未完成　○ 未填　— 免檢附（灰色）</div>
+    <div class="small muted">● 完成　◐ 未完成　○ 未填　灰色斜紋＝免檢附，不用填</div>
     <label class="check small" style="min-height:44px"><input type="checkbox" id="tocFilter" ${tocFilter ? 'checked' : ''}> 只顯示還沒完成的</label></div>`;
   let lastA, lastI;
   for (const it of shown) {
@@ -502,7 +502,7 @@ function renderSubmit() {
     </div>
     <h2 style="margin-top:8px">自評結果總表 <span class="small muted">（點卡片可回去修改那一項）</span></h2>
     <div class="legend"><span><i style="background:var(--ok)"></i>完成</span><span><i style="background:var(--bad)"></i>自評不符合</span>
-      <span><i style="background:#e59a2f"></i>還沒填完</span><span><i style="background:#c3ccd6"></i>還沒開始</span><span><i style="background:#e3e6ea;border:1px dashed #9aa3ad"></i>免檢附／不適用（灰色）</span></div>
+      <span><i style="background:#e59a2f"></i>還沒填完</span><span><i style="background:#c3ccd6"></i>還沒開始</span><span><i style="background:repeating-linear-gradient(135deg,#e4e7eb 0 4px,#b8bec6 4px 8px);border:1px dashed #5b6470"></i>免檢附／不適用（灰色斜紋）</span></div>
     ${grid}`;
   document.getElementById('formFile')?.addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;

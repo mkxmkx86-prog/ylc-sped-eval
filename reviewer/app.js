@@ -3,11 +3,11 @@
 // 最後開確認會議，由承辦定案，定案後委員不能再改。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast,
-         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110040';
+         AREAS, areaOfCode, areasOf, isFinal, areaDone } from '../demo/demo-db.js?v=202612110105';
 
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110040';
-import { previewInto, openPreview } from '../src/file-preview.js?v=202612110040';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110040';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110105';
+import { previewInto, openPreview } from '../src/file-preview.js?v=202612110105';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110105';
 if (!IS_DEMO) notYet(document.getElementById('app'), '委員審閱');
 
 const { rules, ind, CRIT, IND_OF, AREA_OF, RULE } = await loadData();
@@ -305,7 +305,7 @@ function renderSchool(sid) {
     </div>
     <h2 style="margin-top:8px">逐項判定一覽 <span class="small muted">（點卡片可直接去看那一項；您只能判定自己負責的大項）</span></h2>
     <div class="legend"><span><i style="background:var(--ok)"></i>符合／不適用</span><span><i style="background:var(--bad)"></i>不符合</span>
-      <span><i style="background:#e59a2f"></i>判定一半</span><span><i style="background:#c3ccd6"></i>還沒判定</span><span><i style="background:#e3e6ea;border:1px dashed #9aa3ad"></i>依班型免檢附（灰色）</span></div>
+      <span><i style="background:#e59a2f"></i>判定一半</span><span><i style="background:#c3ccd6"></i>還沒判定</span><span><i style="background:repeating-linear-gradient(135deg,#e4e7eb 0 4px,#b8bec6 4px 8px);border:1px dashed #5b6470"></i>依班型免檢附（灰色斜紋）</span></div>
     ${critGrid(cl.items, it => {
       const st = itemReviewStatus(sid, it);
       const res = it.tracks.filter(t => t.status !== 'auto_exempt').map(t => {
