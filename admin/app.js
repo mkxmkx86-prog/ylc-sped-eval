@@ -1,9 +1,9 @@
 // 承辦管理端樣板：進度看板、委員分派與迴避、期限、主管機關佐證、匯出、操作紀錄。
 import { loadData, loadDB, saveDB, checklistOf, activeItems, schoolProgress, selfFails, reviewProgress, resultText,
          judgment, esc, fmt, fsize, rocDate, RESULT, TRACK_LABEL, classSummary, toast, isEmail, MAX_SCHOOL_ACCOUNTS,
-         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110129';
-import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110129';
-import { DEMO, requireRole } from '../src/mode.js?v=202612110129';
+         AREAS, areaOfCode, areasOf, fullyAssigned, isFinal, areaDone } from '../demo/demo-db.js?v=202612110218';
+import { putFile, delFile, openPreview } from '../src/file-preview.js?v=202612110218';
+import { DEMO, requireRole } from '../src/mode.js?v=202612110218';
 
 const { rules, ind, CRIT, AREA_OF } = await loadData();
 const AREA_NAME = Object.fromEntries(ind.areas.map(a => [a.code, a.name]));
@@ -52,14 +52,14 @@ function renderEmpty() {
     <p class="muted">正式名單（附件1 的 44 校）之後會從這裡匯入。測試階段可以先匯入 10 所<strong>測試用示範學校</strong>與 4 位示範委員，看看各畫面運作。</p>
     <div class="btn-row"><button class="btn primary big" id="seed">匯入示範學校（測試資料）</button></div></div>`;
   document.getElementById('seed').onclick = async () => {
-    const { generateDB } = await import('../demo/demo-db.js?v=202612110129');
+    const { generateDB } = await import('../demo/demo-db.js?v=202612110218');
     const g = generateDB(rules);
     await seedDemo();
     toast('已匯入'); route();
   };
 }
 async function seedDemo() {
-  const { generateDB } = await import('../demo/demo-db.js?v=202612110129');
+  const { generateDB } = await import('../demo/demo-db.js?v=202612110218');
   const g = generateDB(rules);
   for (const k of ['schools', 'submissions', 'reviewers', 'assignments']) Object.assign(db[k], g[k]);   // 合併，不刪現有資料
   Object.assign(db.conflicts, g.conflicts);
@@ -165,6 +165,7 @@ function renderProfiles() {
     <div class="card"><h1>學校班型</h1>
       <p class="muted">請依教育處<strong>核定的班級</strong>設定各校學制與班型（縣立高中請勾「高中」；有高中服務群科才勾「服務群科」，3-5 才要評）。系統依班型自動決定每校「要評」哪些效標，其餘效標在學校端一律顯示為灰色的
       <strong>「免檢附／不適用」</strong>，學校不能改，避免填錯。同時設身障班＋資優班的學校，雙軌題會自動分成身障、資優兩欄。</p>
+      <p class="hint">「身障生」請填受評學年度全校身心障礙學生人數（含接受他校巡迴輔導的學生）。未設特教班的學校填 0 時，IEP 相關題目會自動免檢附。</p>
       <p class="hint">學校已送出或已定案時不能改（要改請先到進度看板解鎖）。改完自動儲存，學校端重新整理就會看到。</p></div>
     <div class="card" style="padding:0;overflow:auto">
       <table class="sum"><thead>

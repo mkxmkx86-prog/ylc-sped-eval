@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>雲林縣特殊教育評鑑網頁專區</title>
-<link rel="stylesheet" href="assets/style.css?v=202612110129">
+<link rel="stylesheet" href="assets/style.css?v=202612110218">
 <style>
   .login { max-width:600px; margin:10px auto 24px; text-align:center; }
   .gbtn { display:inline-flex; align-items:center; gap:14px; min-height:60px; padding:0 30px; font-size:1.2rem; font-weight:700; border:2px solid #c3ccd6; border-radius:30px; background:#fff; cursor:pointer; }
@@ -64,7 +64,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let B;
-  try { B = await import('./src/backend.js?v=202612110129'); }
+  try { B = await import('./src/backend.js?v=202612110218'); }
   catch (e) { $('gbtn').disabled = true; $('denied').style.display = 'block'; $('denied').innerHTML = '⚠ 連不上登入服務，請檢查網路後重新整理。'; throw e; }
 
   async function show(u) {

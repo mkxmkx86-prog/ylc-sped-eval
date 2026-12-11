@@ -1,13 +1,13 @@
 // 委員端、承辦端共用的「示範資料庫」：全部是假資料，存在瀏覽器 localStorage。
 // 正式版會改成由後端（Google Apps Script＋試算表）提供，介面不變。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110129';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110218';
 
 export const DB_KEY = 'ylc-sped-eval-demo-db-v2';   // v2：改成「每位委員負責一大項」（2026-12-03）
 
 export async function loadData() {
   const [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612110129').then(r => r.json()),
-    fetch('../data/indicators.json?v=202612110129').then(r => r.json()),
+    fetch('../data/rules.json?v=202612110218').then(r => r.json()),
+    fetch('../data/indicators.json?v=202612110218').then(r => r.json()),
   ]);
   const CRIT = {}, IND_OF = {}, AREA_OF = {};
   for (const a of ind.areas) for (const i of a.indicators) for (const c of i.criteria) {
