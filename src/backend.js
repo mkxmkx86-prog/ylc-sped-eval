@@ -9,7 +9,7 @@
 //   judgments/{sid}/areas/{大項} {j:{效標:{類別:{result,comment}}}, text 大項意見, done 標記完成}
 //   final/{sid} {done, at, by, text 綜合意見}（承辦於確認會議後定案）
 //   authority/{sid} 主管機關佐證   logs/{自動} 操作紀錄
-import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612110251';
+import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612110256';
 
 const V = '10.12.2';
 const [{ initializeApp }, A, F] = await Promise.all([

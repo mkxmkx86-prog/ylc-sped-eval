@@ -1,17 +1,17 @@
 // 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
 // 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110251';
-import { loadDB, classSummary, okJSON, showLoadError } from '../demo/demo-db.js?v=202612110251';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110251';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110251';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110251';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110256';
+import { loadDB, classSummary, okJSON, showLoadError } from '../demo/demo-db.js?v=202612110256';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110256';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110256';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110256';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 let rules, ind;
 try {
   [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612110251').then(okJSON),
-    fetch('../data/indicators.json?v=202612110251').then(okJSON),
+    fetch('../data/rules.json?v=202612110256').then(okJSON),
+    fetch('../data/indicators.json?v=202612110256').then(okJSON),
   ]);
 } catch (e) { showLoadError(e); throw e; }
 // 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校
@@ -370,14 +370,26 @@ function trackHtml(item, t) {
   </div>`;
 }
 
+function privacyHtml(code, track, a) {
+  const P = rules.privacy, L = lockAttr();
+  if (!P) return '';
+  return `<div class="privacy ${RULE[code].student_data ? 'strong' : ''}">
+    <div class="privacy-title">🔒 ${esc(P.title)}</div>
+    ${RULE[code].student_data ? `<p class="privacy-hint">${esc(P.student_data_hint)}</p>` : ''}
+    <details ${RULE[code].student_data && !a.privacyOk ? 'open' : ''}><summary>怎麼遮蔽？（點開看）</summary><ul>${P.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+    <label class="privacy-ok"><input type="checkbox" data-pok="${track}" ${a.privacyOk ? 'checked' : ''} ${L}><span>${esc(P.confirm_text)}</span></label>
+  </div>`;
+}
+
 function uploadHtml(code, track, a) {
-  const L = lockAttr();
+  const L = lockAttr(), need = rules.privacy && !a.privacyOk;
   return `<div style="margin-top:12px">
-    <label class="drop" data-drop="${track}">
-      <span class="big">📄 點這裡選擇 PDF 檔案</span>
+    ${privacyHtml(code, track, a)}
+    <label class="drop ${need ? 'off' : ''}" data-drop="${track}">
+      <span class="big">${need ? '☝ 請先勾選上面的個資確認，才能選檔案' : '📄 點這裡選擇 PDF 檔案'}</span>
       <span class="hint">也可以把檔案拖曳到這個框裡｜只收 PDF，每個檔案 ${DEMO.maxFileMB} MB 以內，可一次選多個</span>
       ${RANGE ? `<span class="hint">📅 資料時間範圍：<strong>${RANGE}</strong></span>` : ''}
-      <input type="file" accept="application/pdf,.pdf" multiple hidden data-file="${track}" ${L}>
+      <input type="file" accept="application/pdf,.pdf" multiple hidden data-file="${track}" ${L} ${need ? 'disabled' : ''}>
     </label>
     <ul class="files">${a.files.map((f, k) => `<li>
       <span>📄</span><span class="fname">${esc(f.name)}</span><span class="hint">${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + " KB" : (f.size / 1048576).toFixed(1) + " MB"}</span>
@@ -414,6 +426,9 @@ function bindPanel(item) {
     if (el.dataset.field === 'mode') a.self = el.value === 'exempt' ? 'na' : (a.self === 'na' ? null : a.self);
     refresh(el.dataset.field === 'mode');
   }));
+  panel.querySelectorAll('[data-pok]').forEach(el => el.addEventListener('change', () => {
+    ans(item.code, el.dataset.pok).privacyOk = el.checked; refresh(true);
+  }));
   panel.querySelectorAll('textarea').forEach(el => el.addEventListener('input', () => {
     ans(item.code, el.dataset.track)[el.dataset.field] = el.value; refresh(false);
   }));
@@ -431,6 +446,7 @@ function bindPanel(item) {
   }));
   const addFiles = async (track, fileList) => {
     const a = ans(item.code, track), bad = [];
+    if (rules.privacy && !a.privacyOk) return alert('請先勾選「' + rules.privacy.confirm_text + '」，再上傳檔案。');
     for (const f of [...fileList]) {
       if (!/\.pdf$/i.test(f.name)) { bad.push(`「${f.name}」不是 PDF`); continue; }
       if (f.size > DEMO.maxFileMB * 1048576) { bad.push(`「${f.name}」超過 ${DEMO.maxFileMB} MB`); continue; }
@@ -659,4 +675,4 @@ window.addEventListener('hashchange', route);
 route();
 
 // 示範用：在網址後面加 ?reset 可清空資料重來
-if (location.search.includes('reset')) { localStorage.removeItem(STORE_KEY); await clearFiles(); location.replace(location.pathname); }
+if (location.search.includes('reset')) { localStorage.removeItem(STORE_KEY); await clearFiles(); location.replace(location.pathname + location.search.replace(/[&?]reset\b/, '').replace(/^&/, '?')); }

@@ -230,3 +230,14 @@ table.sum td.num { text-align:right; white-space:nowrap; }
 .track.na { background:var(--nabg); border:2px dashed #8a939e; color:#2f363d; font-size:1.05rem; }
 .track.na strong { display:inline-block; background:var(--na); color:#fff; padding:2px 10px; border-radius:6px; margin-bottom:4px; }
 .tag.na { background:var(--na); color:#fff; font-weight:700; }
+
+/* 上傳前個資去識別化提示（2026-12-11） */
+.privacy { margin:0 0 10px; padding:12px 14px; border:2px solid #e2b13c; background:#fff8e6; border-radius:10px; }
+.privacy.strong { border-color:#c2410c; background:#fff1e8; }
+.privacy-title { font-weight:800; font-size:1.05rem; color:#7c2d12; }
+.privacy-hint { margin:6px 0; color:#7c2d12; }
+.privacy details { margin:6px 0; } .privacy summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:700; }
+.privacy ul { margin:4px 0 6px 1.2em; }
+.privacy-ok { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:700; cursor:pointer; }
+.privacy-ok input { width:24px; height:24px; flex:none; }
+.drop.off { opacity:.55; cursor:not-allowed; border-style:dashed; }
