@@ -1,17 +1,17 @@
 // 學校端填報樣板（測試資料、無後端）。評鑑內容與適用規則全部讀自 data/*.json。
 // 2026-12-10 起：班型由承辦在後台設定（學校只能看）；不計分，自評只選符合／不符合／不適用。
-import { buildChecklist } from '../src/rules-engine.js?v=202612110256';
-import { loadDB, classSummary, okJSON, showLoadError } from '../demo/demo-db.js?v=202612110256';
-import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110256';
-import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110256';
-import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110256';
+import { buildChecklist } from '../src/rules-engine.js?v=202612110321';
+import { loadDB, classSummary, okJSON, showLoadError } from '../demo/demo-db.js?v=202612110321';
+import { critGridHtml, dataRangeText } from '../src/ui-cards.js?v=202612110321';
+import { putFile, delFile, clearFiles, openPreview } from '../src/file-preview.js?v=202612110321';
+import { DEMO as IS_DEMO, notYet } from '../src/mode.js?v=202612110321';
 if (!IS_DEMO) notYet(document.getElementById('app'), '學校填報');
 
 let rules, ind;
 try {
   [rules, ind] = await Promise.all([
-    fetch('../data/rules.json?v=202612110256').then(okJSON),
-    fetch('../data/indicators.json?v=202612110256').then(okJSON),
+    fetch('../data/rules.json?v=202612110321').then(okJSON),
+    fetch('../data/indicators.json?v=202612110321').then(okJSON),
   ]);
 } catch (e) { showLoadError(e); throw e; }
 // 示範：扮演承辦後台名單裡的一所學校（預設癸國小：集中式＋資源班＋資優班），網址可用 ?s=S01 換校

@@ -9,7 +9,7 @@
 //   judgments/{sid}/areas/{大項} {j:{效標:{類別:{result,comment}}}, text 大項意見, done 標記完成}
 //   final/{sid} {done, at, by, text 綜合意見}（承辦於確認會議後定案）
 //   authority/{sid} 主管機關佐證   logs/{自動} 操作紀錄
-import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612110256';
+import { firebaseConfig, GAS_URL } from './firebase-config.js?v=202612110321';
 
 const V = '10.12.2';
 const [{ initializeApp }, A, F] = await Promise.all([
@@ -34,8 +34,7 @@ export async function whoAmI(user) {
   try { const s = await getDoc(doc(fs, 'accounts', email)); if (s.exists()) return { ...me, ...s.data() }; } catch { /* 不在名單 */ }
   return me;
 }
-/** 第一位按的人成為承辦（config/admins 還不存在時才會成功）。 */
-export async function claimAdmin(email) { await setDoc(doc(fs, 'config/admins'), { emails: [lower(email)] }); }
+// 2026-12-11：移除「第一位登入者自認承辦」（claimAdmin）。承辦名單請由承辦在後台或 Firebase 主控台維護。
 
 // ---------- 讀取：組成 db 物件 ----------
 const COLS = { schools: 'schools', submissions: 'submissions', reviewers: 'reviewers', assignments: 'assignments',

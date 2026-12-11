@@ -20,7 +20,9 @@ service cloud.firestore {
     function isFinal(sid) { return exists(finPath(sid)) && get(finPath(sid)).data.get('done', false) == true; }
 
     match /config/admins {
-      allow create: if signedIn() && request.resource.data.emails == [me()];   // 第一位承辦
+      // 承辦名單只能由已在名單上的承辦修改；不再開放「第一位登入者自認承辦」（2026-12-11，第三方檢視 B1）。
+      // 新專案要第一位承辦時，請在 Firebase 主控台手動建立 config/admins {emails:[...]}。
+      allow create, delete: if false;
       allow read, update: if isAdmin();
     }
     match /config/settings { allow read: if isAdmin() || hasAcct(); allow write: if isAdmin(); }
